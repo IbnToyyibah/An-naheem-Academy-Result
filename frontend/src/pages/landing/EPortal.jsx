@@ -61,7 +61,7 @@ const ACCENT_STYLES = {
 
 export default function EPortal() {
   return (
-    <LandingLayout>
+    <LandingLayout hideFooter>
       <section className="relative isolate overflow-hidden bg-slate-50 px-5 py-16 sm:px-8 sm:py-20">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-100/70 via-slate-50 to-white" />
         <div className="mx-auto max-w-7xl">
