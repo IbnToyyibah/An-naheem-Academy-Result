@@ -6,3 +6,5 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 npm-debug.log*
 dev-server*.log
+
+.vercel

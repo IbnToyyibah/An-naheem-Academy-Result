@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ClipboardList, Printer, RefreshCcw } from 'lucide-react';
+import { ClipboardList, KeyRound, Printer, RefreshCcw } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { api } from '../../services/api.js';
 import EmptyState from '../../components/EmptyState.jsx';
@@ -12,8 +13,11 @@ export default function ParentResult() {
   const [profile, setProfile] = useState(user || null);
   const [lookups, setLookups] = useState({ sessions: [], terms: [], subjects: [], latestResult: null });
   const [filters, setFilters] = useState({ sessionId: '', termId: '' });
-  const [result, setResult] = useState(user?.results || { results: [], summary: {} });
+  const [result, setResult] = useState({ results: [], summary: {} });
   const [message, setMessage] = useState('');
+  const [accessCode, setAccessCode] = useState('');
+  const [resultToken, setResultToken] = useState('');
+  const [hasResultAccess, setHasResultAccess] = useState(false);
   const [loading, setLoading] = useState(!user && !user?.results);
   const classLevel = /^SS\s*[1-3]$/i.test(profile?.class_name || '') ? 'senior' : 'junior';
   const availableSubjectNames = lookups.subjects
@@ -39,9 +43,6 @@ export default function ParentResult() {
           setLookups({ sessions, terms, subjects, latestResult: user.lookups.latestResult || null });
           setFilters(nextFilters);
           setProfile(user || null);
-          if (user.results) {
-            setResult(user.results);
-          }
         }
 
         const [profileData, lookupsData] = await Promise.all([
@@ -90,9 +91,28 @@ export default function ParentResult() {
   useEffect(() => {
     if (!filters.sessionId || !filters.termId) return;
     setMessage('');
-    api(`/parent/results?sessionId=${filters.sessionId}&termId=${filters.termId}`, { authRedirect: false })
-      .then((data) => setResult(data || { results: [], summary: {} }))
+    api(`/parent/results?sessionId=${filters.sessionId}&termId=${filters.termId}`, {
+      authRedirect: false,
+      headers: resultToken ? { 'X-Result-Token': resultToken } : {}
+    })
+      .then((data) => {
+        setResult(data || { results: [], summary: {} });
+        setResultToken(data?.resultToken || resultToken);
+        setHasResultAccess(true);
+      })
       .catch((err) => {
+        if (err?.status === 402) {
+          setHasResultAccess(false);
+          setResult({ results: [], summary: {} });
+          setMessage('');
+          return;
+        }
+        if (err?.status === 401 || err?.status === 403) {
+          setHasResultAccess(false);
+          setResultToken('');
+          setMessage(err.message || 'Please enter a valid access code for this result.');
+          return;
+        }
         const forbiddenMessage = 'You do not have access to this resource';
         if (err?.status === 403 || err?.message === forbiddenMessage) {
           // suppress the backend forbidden message for parent result view
@@ -101,7 +121,27 @@ export default function ParentResult() {
           setMessage(err.message || 'Unable to load results.');
         }
       });
-  }, [filters]);
+  }, [filters, resultToken]);
+
+  async function submitAccessCode(event) {
+    event.preventDefault();
+    setMessage('');
+    setLoading(true);
+    try {
+      const data = await api(`/parent/results?sessionId=${filters.sessionId}&termId=${filters.termId}`, {
+        authRedirect: false,
+        headers: { 'X-Access-Code': accessCode.trim() }
+      });
+      setResult(data || { results: [], summary: {} });
+      setResultToken(data?.resultToken || '');
+      setHasResultAccess(true);
+      setAccessCode('');
+    } catch (err) {
+      setMessage(err.message || 'Unable to validate the access code.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <motion.div
@@ -215,7 +255,14 @@ export default function ParentResult() {
                 Session
                 <select
                   value={filters.sessionId}
-                  onChange={(e) => { if (!selectorsDisabled) setFilters((prev) => ({ ...prev, sessionId: e.target.value })); }}
+                  onChange={(e) => {
+                    if (!selectorsDisabled) {
+                      setResultToken('');
+                      setHasResultAccess(false);
+                      setAccessCode('');
+                      setFilters((prev) => ({ ...prev, sessionId: e.target.value }));
+                    }
+                  }}
                   className={`rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 ${selectorsDisabled ? 'cursor-not-allowed opacity-60' : ''}`}
                   disabled={selectorsDisabled}
                 >
@@ -230,7 +277,14 @@ export default function ParentResult() {
                 Term
                 <select
                   value={filters.termId}
-                  onChange={(e) => { if (!selectorsDisabled) setFilters((prev) => ({ ...prev, termId: e.target.value })); }}
+                  onChange={(e) => {
+                    if (!selectorsDisabled) {
+                      setResultToken('');
+                      setHasResultAccess(false);
+                      setAccessCode('');
+                      setFilters((prev) => ({ ...prev, termId: e.target.value }));
+                    }
+                  }}
                   className={`rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 ${selectorsDisabled ? 'cursor-not-allowed opacity-60' : ''}`}
                   disabled={selectorsDisabled}
                 >
@@ -247,6 +301,35 @@ export default function ParentResult() {
           {selectorsDisabled && <p className="mt-3 text-xs font-semibold text-slate-500">Session and term are locked by the school for this result.</p>}
         </section>
 
+        {!hasResultAccess && (
+          <form onSubmit={submitAccessCode} className="no-print mb-4 grid gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+            <p className="m-0 text-xs font-semibold text-amber-950 sm:col-span-3">
+              Enter an active access code for this student and academic period. No separate payment check is required.
+            </p>
+            <label className="grid gap-1.5 text-xs font-bold text-amber-950">
+              Result Access Code
+              <input
+                required
+                value={accessCode}
+                onChange={(event) => setAccessCode(event.target.value.toUpperCase())}
+                placeholder="ANA-XXXX-XXXX-XXXX"
+                className="font-mono uppercase"
+              />
+            </label>
+            <Link
+              to={`/pay-result?admissionNumber=${encodeURIComponent(profile?.admissionNumber || profile?.admission_number || '')}&sessionId=${encodeURIComponent(filters.sessionId)}&termId=${encodeURIComponent(filters.termId)}`}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-4 py-2.5 text-xs font-bold text-amber-900"
+            >
+              Pay Result Fee
+            </Link>
+            <button type="submit" disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">
+              <KeyRound size={14} /> View Result
+            </button>
+            {message && <p className="m-0 text-xs font-semibold text-red-700 sm:col-span-3">{message}</p>}
+          </form>
+        )}
+
+        {hasResultAccess && <>
         <section className="overflow-hidden rounded-[24px] border border-line bg-white shadow-[0_14px_36px_rgba(15,23,42,0.06)]">
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 max-[520px]:px-3">
             <div>
@@ -330,6 +413,7 @@ export default function ParentResult() {
             <span className="mt-1.5 font-bold text-slate-700">Principal's Signature</span>
           </div>
         </div>
+        </>}
       </div>
     </motion.div>
   );

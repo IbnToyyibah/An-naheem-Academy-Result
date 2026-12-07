@@ -42,7 +42,7 @@ export async function api(path, options = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const url = `${API_URL}${path}`;
-  const requestTimeout = typeof _timeout === 'number' ? _timeout : 140000;
+  const requestTimeout = typeof _timeout === 'number' ? _timeout : 90000;
 
   const makeFetch = async (signal) => {
     return fetch(url, {
@@ -97,6 +97,7 @@ export async function api(path, options = {}) {
     const message = data && data.message ? data.message : response.statusText || 'Request failed';
     const error = new Error(message);
     error.status = response.status;
+    error.data = data;
     throw error;
   }
 

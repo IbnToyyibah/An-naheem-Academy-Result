@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Menu, X, Search, GraduationCap, Phone, Mail,
-  MapPin, Facebook, Twitter, Youtube, ChevronUp, Upload,
+  Menu, X, Search, Phone, Mail,
+  MapPin, Facebook, Twitter, Youtube, ChevronUp, ArrowUpRight,
 } from 'lucide-react';
 
 const NAV_LINKS = [
@@ -15,9 +15,7 @@ const NAV_LINKS = [
 
 const MOBILE_NAV_LINKS = [
   ...NAV_LINKS,
-  { to: '/admin-login', label: 'Admin' },
-  { to: '/parent-login', label: 'Parent Login' },
-  { to: '/student-passport', label: 'BIODATA' },
+  { to: '/eportal', label: 'E-Portal' },
 ];
 
 export default function LandingLayout({ children }) {
@@ -96,21 +94,10 @@ export default function LandingLayout({ children }) {
             </button>
           </div>
 
-          {/* Login buttons */}
-          <div className="hidden md:flex items-center gap-2">
-            <Link to="/admin-login"
-              className="px-4 py-1.5 text-sm font-semibold text-slate-700 border border-slate-200 rounded-lg hover:border-blue-300 hover:text-[#1e3a8a] hover:bg-blue-50 transition-all duration-200">
-              Admin
-            </Link>
-            <Link to="/parent-login"
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-[#1e3a8a] text-white rounded-lg hover:bg-[#1e40af] transition-all duration-200 shadow-sm">
-              <GraduationCap size={15} /> Parent Login
-            </Link>
-            <Link to="/student-passport"
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-all duration-200 shadow-sm">
-              <Upload size={15} /> BIODATA
-            </Link>
-          </div>
+          <Link to="/eportal"
+            className="hidden md:inline-flex items-center gap-1.5 rounded-lg bg-[#1e3a8a] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#1e40af]">
+            School Portal <ArrowUpRight size={15} />
+          </Link>
 
           {/* Mobile hamburger */}
           <button className="md:hidden p-2 text-slate-600 hover:text-[#1e3a8a] hover:bg-blue-50 rounded-lg transition-all"
@@ -180,7 +167,7 @@ export default function LandingLayout({ children }) {
             <h4 className="text-white text-xs font-bold uppercase tracking-widest mb-5">Quick Links</h4>
             <ul className="grid gap-2.5">
               {[['/', 'Home'], ['/about', 'About Us'], ['/admissions', 'Admissions'],
-              ['/parent-login', 'Parent Portal'], ['/admin-login', 'Admin Login']].map(([to, label]) => (
+              ['/eportal', 'E-Portal']].map(([to, label]) => (
                 <li key={to}>
                   <Link to={to} className="text-sm text-white font-bold hover:text-sky-300 transition-colors duration-200 flex items-center gap-2 group">
                     <span className="h-px w-3 bg-sky-400 inline-block group-hover:w-5 transition-all duration-200 shrink-0" />{label}

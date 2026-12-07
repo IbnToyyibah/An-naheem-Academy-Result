@@ -285,14 +285,15 @@ export default function Home() {
     const audio = bismillahAudioRef.current;
     if (!audio) return undefined;
 
-    let active = true;
-    audio.play()
-      .catch((error) => {
-        if (active) console.warn('Bismillah audio autoplay was blocked or failed.', error);
+    const playOnPageClick = () => {
+      audio.play().catch((error) => {
+        console.warn('Bismillah audio could not play after a page click.', error);
       });
+    };
 
+    document.addEventListener('click', playOnPageClick, { once: true });
     return () => {
-      active = false;
+      document.removeEventListener('click', playOnPageClick);
       audio.pause();
       audio.currentTime = 0;
     };
@@ -300,7 +301,7 @@ export default function Home() {
 
   return (
     <LandingLayout>
-      <audio ref={bismillahAudioRef} autoPlay preload="auto">
+      <audio ref={bismillahAudioRef} preload="auto">
         <source src="/bismillah-ir-rahman-ir-rahim.flac" type="audio/flac" />
       </audio>
       {/* ── HERO ─────────────────────────────────────────────────── */}
@@ -357,6 +358,12 @@ export default function Home() {
                 className="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-700 font-medium px-5 py-2.5 rounded-lg hover:bg-slate-50 transition text-sm shadow-sm"
               >
                 Learn More
+              </Link>
+              <Link
+                to="/eportal"
+                className="inline-flex items-center gap-2 border border-[#1e3a8a]/25 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-[#1e3a8a] shadow-sm transition hover:bg-blue-100 rounded-lg"
+              >
+                Student Portal <ChevronRight size={15} />
               </Link>
             </motion.div>
 
