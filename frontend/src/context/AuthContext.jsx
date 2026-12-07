@@ -30,6 +30,10 @@ function readStoredUser() {
   try {
     const token = localStorage.getItem('token');
     const storedUser = JSON.parse(localStorage.getItem('user') || 'null');
+    if (storedUser && Object.prototype.hasOwnProperty.call(storedUser, 'results')) {
+      delete storedUser.results;
+      localStorage.setItem('user', JSON.stringify(storedUser));
+    }
     const tokenUser = token ? readTokenPayload(token) : null;
     const inferredRole = inferRoleFromToken(tokenUser);
     const tokenExpired = tokenUser?.exp && tokenUser.exp * 1000 <= Date.now();
@@ -69,7 +73,11 @@ export function AuthProvider({ children }) {
     clearStoredAuth();
     setUser(null);
     const path = role === 'admin' ? '/auth/admin/login' : '/auth/parent/login';
-    const data = await api(path, { method: 'POST', body: JSON.stringify(credentials) });
+    const data = await api(path, {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+      timeout: role === 'parent' ? 90000 : undefined
+    });
     const tokenUser = readTokenPayload(data.token);
     const normalizedRole = tokenUser?.role || data.user?.role || role;
     if (!normalizedRole) {
@@ -88,15 +96,9 @@ export function AuthProvider({ children }) {
       nextUser.admissionNumber = tokenUser?.admissionNumber || data.user?.admissionNumber;
     }
 
-    // persist results payload when provided by the server
-    if (data.user?.results) {
-      nextUser.results = data.user.results;
-    }
-
     localStorage.setItem('token', data.token);
     localStorage.setItem('user', JSON.stringify(nextUser));
     setUser(nextUser);
-    console.debug('Auth login successful', { nextUser, tokenPayload: readTokenPayload(data.token) });
   }
 
   function logout() {

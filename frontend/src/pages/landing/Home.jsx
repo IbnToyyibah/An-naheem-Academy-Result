@@ -359,6 +359,12 @@ export default function Home() {
               >
                 Learn More
               </Link>
+              <Link
+                to="/eportal"
+                className="inline-flex items-center gap-2 border border-[#1e3a8a]/25 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-[#1e3a8a] shadow-sm transition hover:bg-blue-100 rounded-lg"
+              >
+                Student Portal <ChevronRight size={15} />
+              </Link>
             </motion.div>
 
             <motion.div

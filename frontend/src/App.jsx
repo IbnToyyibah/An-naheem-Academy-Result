@@ -14,6 +14,10 @@ import ParentDashboard from './pages/parent/ParentDashboard.jsx';
 import ParentProfile from './pages/parent/ParentProfile.jsx';
 import ParentResult from './pages/parent/ParentResult.jsx';
 import StudentPassport from './pages/StudentPassport.jsx';
+import Payments from './pages/admin/Payments.jsx';
+import ResultPayment from './pages/ResultPayment.jsx';
+import ResultAccess from './pages/ResultAccess.jsx';
+import EPortal from './pages/landing/EPortal.jsx';
 
 export default function App() {
   return (
@@ -23,7 +27,10 @@ export default function App() {
       <Route path="/about" element={<About />} />
       <Route path="/admissions" element={<Admissions />} />
       <Route path="/contact" element={<Contact />} />
+      <Route path="/eportal" element={<EPortal />} />
       <Route path="/student-passport" element={<StudentPassport />} />
+      <Route path="/pay-result" element={<ResultPayment />} />
+      <Route path="/result-access" element={<ResultAccess />} />
       <Route path="/login" element={<Navigate to="/parent-login" replace />} />
       <Route path="/admin-login" element={<Login role="admin" />} />
       <Route path="/admin/login" element={<Navigate to="/admin-login" replace />} />
@@ -36,6 +43,7 @@ export default function App() {
           <Route path="/admin/students" element={<Students />} />
           <Route path="/admin/results" element={<Results />} />
           <Route path="/admin/settings" element={<Settings />} />
+          <Route path="/admin/payments" element={<Payments />} />
         </Route>
       </Route>
 

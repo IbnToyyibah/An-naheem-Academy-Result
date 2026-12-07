@@ -12,9 +12,12 @@ import {
   RefreshCw,
   UserCheck,
   Info,
-  X
+  X,
+  KeyRound,
+  LoaderCircle
 } from 'lucide-react';
 import { api } from '../../services/api.js';
+import ResultSheetView from '../../components/ResultSheetView.jsx';
 import {
   parseCsvRows,
   buildCsvTemplateContent,
@@ -35,6 +38,9 @@ export default function Results() {
   const [loadingSavedResults, setLoadingSavedResults] = useState(false);
   const [hasSavedResults, setHasSavedResults] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [adminAccessCode, setAdminAccessCode] = useState('');
+  const [adminResultPreview, setAdminResultPreview] = useState(null);
+  const [checkingAdminResult, setCheckingAdminResult] = useState(false);
 
   // CSV Upload States
   const [csvFile, setCsvFile] = useState(null);
@@ -145,6 +151,11 @@ export default function Results() {
     }
   }, [filters.studentId, filters.sessionId, filters.termId, lookups.subjects, activeTab, loadSavedResults]);
 
+  useEffect(() => {
+    setAdminResultPreview(null);
+    setMessage('');
+  }, [filters.studentId, filters.sessionId, filters.termId]);
+
   const totals = useMemo(() => {
     return Object.fromEntries(Object.entries(scores).map(([subjectId, row]) => {
       const total = Number(row.firstCa || 0) + Number(row.secondCa || 0) + Number(row.exam || 0);
@@ -221,6 +232,30 @@ export default function Results() {
       setMessage(err.message || 'Failed to save results');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function checkAdminResult() {
+    setCheckingAdminResult(true);
+    setMessage('');
+    setAdminResultPreview(null);
+
+    try {
+      const result = await api('/admin/results/check', {
+        method: 'POST',
+        body: JSON.stringify({
+          accessCode: adminAccessCode,
+          studentId: filters.studentId,
+          sessionId: filters.sessionId,
+          termId: filters.termId
+        })
+      });
+      setAdminResultPreview(result);
+      setMessage('Admin result access verified.');
+    } catch (error) {
+      setMessage(error.message || 'Unable to check this student result.');
+    } finally {
+      setCheckingAdminResult(false);
     }
   }
 
@@ -793,6 +828,7 @@ export default function Results() {
       {/* TAB 2: MANUAL SINGLE STUDENT ENTRY & EDIT                  */}
       {/* ========================================================= */}
       {activeTab === 'manual' && (
+        <div className="space-y-4">
         <form className={`${panel} ${formGrid} bg-white`} onSubmit={submitManual}>
           <div className="flex flex-col gap-1 border-b border-line pb-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-base font-bold text-ink">Single Student Result Entry</h2>
@@ -938,6 +974,54 @@ export default function Results() {
             {saving ? 'Saving...' : hasSavedResults ? 'Update Results' : 'Save Results'}
           </button>
         </form>
+          <div className={`${panel} space-y-3 bg-slate-50`}>
+            <div className="flex items-center gap-2">
+              <KeyRound className="text-primary" size={18} />
+              <h3 className="m-0 text-sm font-bold text-ink">Admin-only Result Check</h3>
+            </div>
+            <p className="m-0 text-xs text-slate-600">
+              Enter the admin result access code to view this student's result without the public payment check.
+              Admin login is still required.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                type="password"
+                autoComplete="off"
+                value={adminAccessCode}
+                onChange={(event) => setAdminAccessCode(event.target.value)}
+                placeholder="Enter admin result access code"
+                aria-label="Admin result access code"
+                className="min-w-0 flex-1"
+              />
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={checkAdminResult}
+                disabled={
+                  checkingAdminResult ||
+                  !adminAccessCode.trim() ||
+                  !filters.studentId ||
+                  !filters.sessionId ||
+                  !filters.termId
+                }
+              >
+                {checkingAdminResult ? <LoaderCircle className="animate-spin" size={16} /> : <KeyRound size={16} />}
+                {checkingAdminResult ? 'Checking...' : 'Check Result'}
+              </button>
+            </div>
+          </div>
+
+          {adminResultPreview && (
+            <ResultSheetView
+              profile={adminResultPreview.student}
+              sessionName={adminResultPreview.session?.session_name}
+              termName={adminResultPreview.term?.term_name}
+              result={adminResultPreview}
+              subjectNames={adminResultPreview.subjects?.map((subject) => subject.subject_name) || []}
+              accessCodeInfo={{ maxUses: 0 }}
+            />
+          )}
+        </div>
       )}
     </section>
   );
