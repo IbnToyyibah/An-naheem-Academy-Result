@@ -69,7 +69,11 @@ export function AuthProvider({ children }) {
     clearStoredAuth();
     setUser(null);
     const path = role === 'admin' ? '/auth/admin/login' : '/auth/parent/login';
-    const data = await api(path, { method: 'POST', body: JSON.stringify(credentials) });
+    const data = await api(path, {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+      timeout: role === 'parent' ? 90000 : undefined
+    });
     const tokenUser = readTokenPayload(data.token);
     const normalizedRole = tokenUser?.role || data.user?.role || role;
     if (!normalizedRole) {
