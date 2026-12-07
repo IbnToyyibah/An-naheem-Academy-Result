@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
 import Login from './pages/Login.jsx';
@@ -20,6 +21,29 @@ import ResultAccess from './pages/ResultAccess.jsx';
 import EPortal from './pages/landing/EPortal.jsx';
 
 export default function App() {
+  const location = useLocation();
+  const bismillahAudioRef = useRef(null);
+
+  useEffect(() => {
+    if (location.pathname !== '/') return undefined;
+    if (!bismillahAudioRef.current) {
+      bismillahAudioRef.current = new Audio('/bismillah-ir-rahman-ir-rahim.flac');
+      bismillahAudioRef.current.preload = 'auto';
+    }
+    const audio = bismillahAudioRef.current;
+
+    const playOnPageClick = () => {
+      audio.play().catch((error) => {
+        if (error?.name !== 'AbortError') {
+          console.warn('Bismillah audio could not play after a page click.', error);
+        }
+      });
+    };
+
+    document.addEventListener('click', playOnPageClick, { once: true });
+    return () => document.removeEventListener('click', playOnPageClick);
+  }, [location.pathname]);
+
   return (
     <Routes>
       {/* ── Landing pages ── */}

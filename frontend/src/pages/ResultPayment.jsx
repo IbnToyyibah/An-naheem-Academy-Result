@@ -209,7 +209,7 @@ export default function ResultPayment() {
   };
 
   return (
-    <LandingLayout>
+    <LandingLayout hideFooter>
       <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
         <header className="mb-8">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-900">

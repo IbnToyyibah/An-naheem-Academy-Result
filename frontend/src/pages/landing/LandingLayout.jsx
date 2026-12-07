@@ -18,7 +18,7 @@ const MOBILE_NAV_LINKS = [
   { to: '/eportal', label: 'E-Portal' },
 ];
 
-export default function LandingLayout({ children }) {
+export default function LandingLayout({ children, hideFooter = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -136,7 +136,7 @@ export default function LandingLayout({ children }) {
       <main className="flex-1">{children}</main>
 
       {/* Footer */}
-      <footer className="bg-[#0f172a] text-white">
+      {!hideFooter && <footer className="bg-[#0f172a] text-white">
         <div className="mx-auto max-w-7xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 px-6 sm:px-8 py-14">
 
           {/* Brand */}
@@ -224,7 +224,7 @@ export default function LandingLayout({ children }) {
             </div>
           </div>
         </div>
-      </footer>
+      </footer>}
 
       {/* Back to top */}
       <AnimatePresence>
