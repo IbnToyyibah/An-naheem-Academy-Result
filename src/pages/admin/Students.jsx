@@ -365,10 +365,10 @@ export default function Students() {
             </div>
             <div className="relative">
               <input
-                placeholder="e.g. ANA/JSS2/001a"
+                placeholder="e.g. ANA/JSS2/001"
                 required
-                pattern="[Aa][Nn][Aa]\/(?:[Jj][Ss][Ss]|[Ss][Ss])[1-3]\/[0-9]{3}[a-zA-Z]"
-                title="Use the format ANA/JSS1/001a or ANA/JSS2/001a"
+                pattern="[Aa][Nn][Aa]/(?:[Jj][Ss][Ss]|[Ss][Ss])[1-3]/[0-9]{3,}"
+                title="Use the format ANA/JSS1/001 or ANA/JSS2/001"
                 value={form.admission_number}
                 onChange={(e) => setForm({ ...form, admission_number: e.target.value })}
                 onBlur={(e) => setForm({ ...form, admission_number: normalizeAdmissionNumber(e.target.value) })}

@@ -366,7 +366,7 @@ export default function Students() {
               <input
                 placeholder="e.g. ANA/JSS2/001"
                 required
-                pattern="[Aa][Nn][Aa]\/(?:[Jj][Ss][Ss]|[Ss][Ss])[1-3]\/[0-9]{3}[a-zA-Z]"
+                pattern="[Aa][Nn][Aa]/(?:[Jj][Ss][Ss]|[Ss][Ss])[1-3]/[0-9]{3,}"
                 title="Use the format ANA/JSS1/001 or ANA/JSS2/001"
                 value={form.admission_number}
                 onChange={(e) => setForm({ ...form, admission_number: e.target.value })}

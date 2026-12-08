@@ -122,7 +122,7 @@ export default function Admissions() {
             Begin Your Child's Journey<br className="hidden sm:block" />With An-Naheem Academy
           </motion.h1>
           <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
-            className="mx-auto mb-6 max-w-xl text-sm leading-relaxed text-slate-400 sm:mb-7">
+            className="mx-auto mb-6 max-w-xl text-sm leading-relaxed text-white sm:mb-7">
             Everything you need to know — admission process, requirements, fees, and answers to common questions.
           </motion.p>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.3 }}
