@@ -42,7 +42,7 @@ export default function ResultSheetView({
             </p>
           </div>
         </div>
-        <StatCard label="Next term begins" value={result?.nextTermStart || 'SEPTEMBER 21ST, 2026'} valueClassName="mt-2 block text-md font-semibold max-[520px]:text-base" />
+        <StatCard label="Next time begins" value={result?.nextTermStart ? new Date(`${result.nextTermStart}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'To be announced'} valueClassName="mt-2 block text-md font-semibold max-[520px]:text-base" />
         <div className="mt-3 grid grid-cols-[auto_1fr_1fr_1fr_1fr] items-center gap-3 text-[10px]">
           {profile?.passport_path ? (
             <img

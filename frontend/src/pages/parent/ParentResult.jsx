@@ -11,7 +11,7 @@ import StatCard from '../../components/StatCard.jsx';
 export default function ParentResult() {
   const { user } = useAuth();
   const [profile, setProfile] = useState(user || null);
-  const [lookups, setLookups] = useState({ sessions: [], terms: [], subjects: [], latestResult: null });
+  const [lookups, setLookups] = useState({ sessions: [], terms: [], subjects: [], latestResult: null, nextTermStart: '' });
   const [filters, setFilters] = useState({ sessionId: '', termId: '' });
   const [result, setResult] = useState({ results: [], summary: {} });
   const [message, setMessage] = useState('');
@@ -40,7 +40,7 @@ export default function ParentResult() {
             sessionId: user.lookups.latestResult?.sessionId || sessions.find((s) => s.is_current)?.id || sessions[0]?.id || '',
             termId: user.lookups.latestResult?.termId || terms[0]?.id || ''
           };
-          setLookups({ sessions, terms, subjects, latestResult: user.lookups.latestResult || null });
+          setLookups({ sessions, terms, subjects, latestResult: user.lookups.latestResult || null, nextTermStart: user.lookups.nextTermStart || '' });
           setFilters(nextFilters);
           setProfile(user || null);
         }
@@ -60,7 +60,7 @@ export default function ParentResult() {
           sessionId: lookupsData?.latestResult?.sessionId || sessions.find((s) => s.is_current)?.id || sessions[0]?.id || '',
           termId: lookupsData?.latestResult?.termId || terms[0]?.id || ''
         };
-        setLookups({ sessions, terms, subjects, latestResult: lookupsData?.latestResult || null });
+        setLookups({ sessions, terms, subjects, latestResult: lookupsData?.latestResult || null, nextTermStart: lookupsData?.nextTermStart || '' });
         setFilters(nextFilters);
       } catch (err) {
         const forbiddenMessage = 'You do not have access to this resource';
@@ -170,7 +170,7 @@ export default function ParentResult() {
               </p>
             </div>
           </div>
-          <StatCard label="Next term begins" value="SEPTEMEBR 21ST, 2026" valueClassName="mt-2 block text-md font-semibold max-[520px]:text-base" />
+          <StatCard label="Next time begins" value={lookups.nextTermStart ? new Date(`${lookups.nextTermStart}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'To be announced'} valueClassName="mt-2 block text-md font-semibold max-[520px]:text-base" />
           <div className="mt-3 grid grid-cols-[auto_1fr_1fr_1fr_1fr] items-center gap-3 text-[10px]">
             {profile?.passport_path ? (
               <img

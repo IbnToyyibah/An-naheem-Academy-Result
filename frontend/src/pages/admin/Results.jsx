@@ -41,6 +41,9 @@ export default function Results() {
   const [adminAccessCode, setAdminAccessCode] = useState('');
   const [adminResultPreview, setAdminResultPreview] = useState(null);
   const [checkingAdminResult, setCheckingAdminResult] = useState(false);
+  const [nextTermStart, setNextTermStart] = useState('');
+  const [savingNextTermStart, setSavingNextTermStart] = useState(false);
+  const [nextTermMessage, setNextTermMessage] = useState('');
 
   // CSV Upload States
   const [csvFile, setCsvFile] = useState(null);
@@ -93,6 +96,31 @@ export default function Results() {
         setMessage(err.message || 'Unable to load students, subjects, sessions, and terms.');
       });
   }, []);
+
+  useEffect(() => {
+    api('/admin/next-term-start')
+      .then((data) => setNextTermStart(data.nextTermStart || ''))
+      .catch((err) => setNextTermMessage(err.message || 'Unable to load the next term date.'));
+  }, []);
+
+  async function saveNextTermStart(event) {
+    event.preventDefault();
+    setSavingNextTermStart(true);
+    setNextTermMessage('');
+    try {
+      const data = await api('/admin/next-term-start', {
+        method: 'PUT',
+        body: JSON.stringify({ nextTermStart })
+      });
+      setNextTermStart(data.nextTermStart || '');
+      setAdminResultPreview((current) => current ? { ...current, nextTermStart: data.nextTermStart || '' } : current);
+      setNextTermMessage('Next term date saved.');
+    } catch (err) {
+      setNextTermMessage(err.message || 'Unable to save the next term date.');
+    } finally {
+      setSavingNextTermStart(false);
+    }
+  }
 
   const normalizeSubjectId = (id) => {
     if (!id) return null;
@@ -435,6 +463,16 @@ export default function Results() {
 
   return (
     <section className="space-y-6">
+      <form onSubmit={saveNextTermStart} className={`${panel} flex flex-wrap items-end gap-3 bg-white`}>
+        <div className="min-w-[220px] flex-1">
+          <label htmlFor="next-term-start" className="mb-1 block text-xs font-bold text-slate-600">Next time begins</label>
+          <input id="next-term-start" type="date" value={nextTermStart} onChange={(event) => setNextTermStart(event.target.value)} className="w-full" />
+          {nextTermMessage && <p className="mb-0 mt-1 text-xs font-semibold text-slate-600">{nextTermMessage}</p>}
+        </div>
+        <button type="submit" disabled={savingNextTermStart} className={primaryButton}>
+          <Save size={16} /> {savingNextTermStart ? 'Saving...' : 'Save Next Term Date'}
+        </button>
+      </form>
       {/* Top Header */}
       <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
