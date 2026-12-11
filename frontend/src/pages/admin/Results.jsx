@@ -346,7 +346,7 @@ export default function Results() {
         setCsvParsed({ entries, errors });
       } catch (err) {
         setCsvErrorMessage(err.message || 'Error parsing CSV file');
-        setCsvParsed({ entries: [], errors: [{ row: 1, message: err.message }] });
+        setCsvParsed({ entries: [], errors: [] });
       }
     };
     reader.readAsText(file);
