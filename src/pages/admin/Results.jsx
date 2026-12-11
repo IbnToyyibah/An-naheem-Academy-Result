@@ -28,10 +28,17 @@ const formGrid = 'grid gap-3.5';
 const primaryButton = 'flex items-center justify-center gap-2 rounded-[7px] border-0 bg-primary px-4 py-[11px] font-extrabold text-white transition hover:bg-primary-dark cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const secondaryButton = 'flex items-center justify-center gap-2 rounded-[7px] border border-line bg-surface px-4 py-[10px] font-bold text-ink transition hover:bg-slate-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
+function getStudentClassId(student) {
+  const classId = student?.class_id;
+  if (!classId) return '';
+  if (typeof classId === 'string') return classId;
+  return String(classId.id || classId._id || '');
+}
+
 export default function Results() {
   const [activeTab, setActiveTab] = useState('csv'); // 'csv' | 'manual' | 'history'
   const [lookups, setLookups] = useState({ students: [], subjects: [], sessions: [], terms: [], classes: [] });
-  const [filters, setFilters] = useState({ studentId: '', sessionId: '', termId: '', attendance: '', principalRemark: '' });
+  const [filters, setFilters] = useState({ classId: '', studentId: '', sessionId: '', termId: '', attendance: '', principalRemark: '' });
   const [scores, setScores] = useState({});
   const [message, setMessage] = useState('');
   const [loadingSavedResults, setLoadingSavedResults] = useState(false);
@@ -56,6 +63,12 @@ export default function Results() {
   const [uploadHistoryLoading, setUploadHistoryLoading] = useState(false);
   const [selectedUploadBatch, setSelectedUploadBatch] = useState(null);
   const fileInputRef = useRef(null);
+  const studentsInSelectedClass = useMemo(
+    () => filters.classId
+      ? lookups.students.filter((student) => getStudentClassId(student) === filters.classId)
+      : [],
+    [filters.classId, lookups.students]
+  );
 
   useEffect(() => {
     Promise.all([
@@ -68,10 +81,12 @@ export default function Results() {
       .then(([students, subjects, sessions, terms, classes]) => {
         const currentSession = sessions.find((s) => s.is_current) || sessions[0];
         const currentTerm = terms.find((t) => t.is_current) || terms[0];
+        const firstStudent = students[0];
 
         setLookups({ students, subjects, sessions, terms, classes });
         setFilters({
-          studentId: students[0]?.id || '',
+          classId: getStudentClassId(firstStudent),
+          studentId: firstStudent?.id || '',
           sessionId: currentSession?.id || '',
           termId: currentTerm?.id || '',
           attendance: '',
@@ -93,7 +108,13 @@ export default function Results() {
   const requestIdRef = useRef(0);
 
   const loadSavedResults = useCallback(async (studentId, sessionId, termId, subjects, { silent = false } = {}) => {
-    if (!studentId || !sessionId || !termId || !subjects.length) return;
+    if (!studentId || !sessionId || !termId || !subjects.length) {
+      requestIdRef.current += 1;
+      setScores({});
+      setHasSavedResults(false);
+      setLoadingSavedResults(false);
+      return;
+    }
 
     if (!silent) setLoadingSavedResults(true);
     const currentId = ++requestIdRef.current;
@@ -140,7 +161,7 @@ export default function Results() {
     if (activeTab === 'manual') {
       loadSavedResults(filters.studentId, filters.sessionId, filters.termId, lookups.subjects);
     }
-  }, [filters.studentId, filters.sessionId, filters.termId, lookups.subjects, activeTab, loadSavedResults]);
+  }, [filters.classId, filters.studentId, filters.sessionId, filters.termId, lookups.subjects, activeTab, loadSavedResults]);
 
   useEffect(() => {
     if (activeTab === 'history') loadUploadHistory();
@@ -457,10 +478,25 @@ export default function Results() {
     }
   }
 
+  function handleManualClassChange(classId) {
+    setFilters((current) => ({
+      ...current,
+      classId,
+      studentId: '',
+      attendance: '',
+      principalRemark: ''
+    }));
+    setScores({});
+    setHasSavedResults(false);
+    setMessage('');
+  }
+
   // Inspect student in manual mode
   const handleInspectStudent = (studentId) => {
+    const student = lookups.students.find((item) => item.id === studentId);
     setFilters((cur) => ({
       ...cur,
+      classId: getStudentClassId(student) || cur.classId,
       studentId: studentId || cur.studentId,
       sessionId: csvSessionId || cur.sessionId,
       termId: csvTermId || cur.termId
@@ -1066,7 +1102,7 @@ export default function Results() {
             </p>
           </div>
 
-          <div className="grid grid-cols-4 gap-3 max-[1040px]:grid-cols-2 max-[760px]:grid-cols-1">
+          <div className="grid grid-cols-5 gap-3 max-[1280px]:grid-cols-2 max-[760px]:grid-cols-1">
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-600">Session</label>
               <select
@@ -1098,13 +1134,37 @@ export default function Results() {
             </div>
 
             <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">Filter by Class</label>
+              <select
+                required
+                value={filters.classId}
+                onChange={(event) => handleManualClassChange(event.target.value)}
+              >
+                <option value="" disabled>Select a class</option>
+                {lookups.classes.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.class_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
               <label className="mb-1 block text-xs font-bold text-slate-600">Student</label>
               <select
                 required
+                disabled={!filters.classId || studentsInSelectedClass.length === 0}
                 value={filters.studentId}
                 onChange={(e) => setFilters({ ...filters, studentId: e.target.value })}
               >
-                {lookups.students.map((item) => (
+                <option value="" disabled>
+                  {!filters.classId
+                    ? 'Select a class first'
+                    : studentsInSelectedClass.length
+                      ? 'Select a student'
+                      : 'No students in this class'}
+                </option>
+                {studentsInSelectedClass.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.first_name} {item.last_name} ({item.admission_number})
                   </option>
