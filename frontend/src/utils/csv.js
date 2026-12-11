@@ -2,7 +2,7 @@
  * Client-side CSV helper for parsing, validating, and generating result upload templates.
  */
 
-export function parseCsvText(rawText) {
+export function parseCsvText(rawText, { preserveWhitespace = false } = {}) {
   if (!rawText) return [];
 
   let text = String(rawText);
@@ -36,11 +36,11 @@ export function parseCsvText(rawText) {
         insideQuote = !insideQuote;
       }
     } else if (char === delimiter && !insideQuote) {
-      currentRow.push(currentCell.trim());
+      currentRow.push(preserveWhitespace ? currentCell : currentCell.trim());
       currentCell = '';
     } else if ((char === '\r' || char === '\n') && !insideQuote) {
       if (char === '\r' && nextChar === '\n') i++;
-      currentRow.push(currentCell.trim());
+      currentRow.push(preserveWhitespace ? currentCell : currentCell.trim());
       currentCell = '';
       if (currentRow.some((cell) => cell.length > 0)) {
         rows.push(currentRow);
@@ -52,7 +52,7 @@ export function parseCsvText(rawText) {
   }
 
   if (currentCell.length > 0 || currentRow.length > 0) {
-    currentRow.push(currentCell.trim());
+    currentRow.push(preserveWhitespace ? currentCell : currentCell.trim());
     if (currentRow.some((cell) => cell.length > 0)) {
       rows.push(currentRow);
     }
@@ -109,7 +109,7 @@ function matchKnownField(headerKey) {
 }
 
 export function parseCsvRows(csvText) {
-  const rows = parseCsvText(csvText);
+  const rows = parseCsvText(csvText, { preserveWhitespace: true });
   if (!rows.length) {
     throw new Error('The selected CSV file appears to be completely empty.');
   }
@@ -136,7 +136,7 @@ export function parseCsvRows(csvText) {
       const record = {};
       row.forEach((cell, idx) => {
         const f = colToField[idx];
-        if (f) record[f] = cell.trim();
+        if (f) record[f] = cell;
       });
 
       if (!record.admission_number) {
@@ -153,10 +153,10 @@ export function parseCsvRows(csvText) {
         admissionNumber: record.admission_number,
         studentName: record.student_name || '',
         subject: record.subject,
-        firstCa: record.first_ca !== undefined && record.first_ca !== '' ? Number(record.first_ca) : 0,
-        secondCa: record.second_ca !== undefined && record.second_ca !== '' ? Number(record.second_ca) : 0,
-        exam: record.exam !== undefined && record.exam !== '' ? Number(record.exam) : 0,
-        attendance: record.attendance !== undefined && record.attendance !== '' ? Number(record.attendance) : null,
+        firstCa: record.first_ca ?? '',
+        secondCa: record.second_ca ?? '',
+        exam: record.exam ?? '',
+        attendance: record.attendance ?? '',
         principalRemark: record.principal_remark || null
       });
     }
@@ -195,10 +195,10 @@ export function parseCsvRows(csvText) {
 
       row.forEach((cell, idx) => {
         const f = colToField[idx];
-        if (f === 'admission_number') admissionNumber = cell.trim();
-        if (f === 'student_name') studentName = cell.trim();
-        if (f === 'attendance' && cell.trim() !== '') attendance = Number(cell.trim());
-        if (f === 'principal_remark') principalRemark = cell.trim();
+        if (f === 'admission_number') admissionNumber = cell;
+        if (f === 'student_name') studentName = cell;
+        if (f === 'attendance') attendance = cell;
+        if (f === 'principal_remark') principalRemark = cell;
       });
 
       if (!admissionNumber) {
@@ -209,14 +209,10 @@ export function parseCsvRows(csvText) {
       const subjectMap = {};
       wideSubjectColumns.forEach((col) => {
         const val = row[col.index];
-        if (val !== undefined && val !== '') {
-          if (!subjectMap[col.subjectName]) {
-            subjectMap[col.subjectName] = { firstCa: 0, secondCa: 0, exam: 0 };
-          }
-          if (col.scoreType === 'first_ca') subjectMap[col.subjectName].firstCa = Number(val);
-          if (col.scoreType === 'second_ca') subjectMap[col.subjectName].secondCa = Number(val);
-          if (col.scoreType === 'exam') subjectMap[col.subjectName].exam = Number(val);
+        if (!subjectMap[col.subjectName]) {
+          subjectMap[col.subjectName] = { firstCa: '', secondCa: '', exam: '' };
         }
+        subjectMap[col.subjectName][col.scoreType === 'first_ca' ? 'firstCa' : col.scoreType === 'second_ca' ? 'secondCa' : 'exam'] = val ?? '';
       });
 
       for (const [subjectName, scores] of Object.entries(subjectMap)) {

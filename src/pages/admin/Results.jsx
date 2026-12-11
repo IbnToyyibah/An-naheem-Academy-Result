@@ -7,12 +7,14 @@ import {
   Download,
   CheckCircle2,
   AlertCircle,
-  AlertTriangle,
   FileText,
   RefreshCw,
   UserCheck,
   Info,
-  X
+  X,
+  History,
+  Eye,
+  RotateCcw
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import {
@@ -27,7 +29,7 @@ const primaryButton = 'flex items-center justify-center gap-2 rounded-[7px] bord
 const secondaryButton = 'flex items-center justify-center gap-2 rounded-[7px] border border-line bg-surface px-4 py-[10px] font-bold text-ink transition hover:bg-slate-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
 export default function Results() {
-  const [activeTab, setActiveTab] = useState('csv'); // 'csv' | 'manual'
+  const [activeTab, setActiveTab] = useState('csv'); // 'csv' | 'manual' | 'history'
   const [lookups, setLookups] = useState({ students: [], subjects: [], sessions: [], terms: [], classes: [] });
   const [filters, setFilters] = useState({ studentId: '', sessionId: '', termId: '', attendance: '', principalRemark: '' });
   const [scores, setScores] = useState({});
@@ -46,7 +48,13 @@ export default function Results() {
   const [csvUploading, setCsvUploading] = useState(false);
   const [csvSuccessResult, setCsvSuccessResult] = useState(null);
   const [csvErrorMessage, setCsvErrorMessage] = useState('');
+  const [csvPreview, setCsvPreview] = useState(null);
+  const [overwriteExisting, setOverwriteExisting] = useState(false);
   const [showPreviewTable, setShowPreviewTable] = useState(true);
+  const [uploadHistory, setUploadHistory] = useState([]);
+  const [uploadHistoryError, setUploadHistoryError] = useState('');
+  const [uploadHistoryLoading, setUploadHistoryLoading] = useState(false);
+  const [selectedUploadBatch, setSelectedUploadBatch] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -134,6 +142,10 @@ export default function Results() {
     }
   }, [filters.studentId, filters.sessionId, filters.termId, lookups.subjects, activeTab, loadSavedResults]);
 
+  useEffect(() => {
+    if (activeTab === 'history') loadUploadHistory();
+  }, [activeTab]);
+
   const totals = useMemo(() => {
     return Object.fromEntries(Object.entries(scores).map(([subjectId, row]) => {
       const total = Number(row.firstCa || 0) + Number(row.secondCa || 0) + Number(row.exam || 0);
@@ -193,9 +205,9 @@ export default function Results() {
           const existing = existingMap[sid] || {};
           return {
             subjectId: sid,
-            firstCa: input.firstCa !== undefined && input.firstCa !== '' ? Number(input.firstCa) : existing.firstCa,
-            secondCa: input.secondCa !== undefined && input.secondCa !== '' ? Number(input.secondCa) : existing.secondCa,
-            exam: input.exam !== undefined && input.exam !== '' ? Number(input.exam) : existing.exam
+            firstCa: input.firstCa !== undefined && input.firstCa !== '' ? String(input.firstCa) : existing.firstCa,
+            secondCa: input.secondCa !== undefined && input.secondCa !== '' ? String(input.secondCa) : existing.secondCa,
+            exam: input.exam !== undefined && input.exam !== '' ? String(input.exam) : existing.exam
           };
         })
     };
@@ -261,6 +273,8 @@ export default function Results() {
     setCsvFile(file);
     setCsvErrorMessage('');
     setCsvSuccessResult(null);
+    setCsvPreview(null);
+    setOverwriteExisting(false);
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -283,6 +297,8 @@ export default function Results() {
     setCsvParsed({ entries: [], errors: [] });
     setCsvErrorMessage('');
     setCsvSuccessResult(null);
+    setCsvPreview(null);
+    setOverwriteExisting(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -290,7 +306,7 @@ export default function Results() {
   const distinctStudentsCount = useMemo(() => {
     const set = new Set();
     csvParsed.entries.forEach((e) => {
-      if (e.admissionNumber) set.add(e.admissionNumber.toUpperCase().trim());
+      if (e.admissionNumber) set.add(e.admissionNumber);
     });
     return set.size;
   }, [csvParsed.entries]);
@@ -299,82 +315,147 @@ export default function Results() {
   const distinctSubjectsCount = useMemo(() => {
     const set = new Set();
     csvParsed.entries.forEach((e) => {
-      if (e.subject) set.add(e.subject.toLowerCase().trim());
+      if (e.subject) set.add(e.subject);
     });
     return set.size;
   }, [csvParsed.entries]);
 
-  // Validate scores client-side
-  const scoreValidationErrors = useMemo(() => {
-    const issues = [];
-    csvParsed.entries.forEach((entry) => {
-      if (entry.firstCa < 0 || entry.firstCa > 20) {
-        issues.push(`Row ${entry.rowNumber}: 1st CA score (${entry.firstCa}) must be between 0 and 20`);
-      }
-      if (entry.secondCa < 0 || entry.secondCa > 20) {
-        issues.push(`Row ${entry.rowNumber}: 2nd CA score (${entry.secondCa}) must be between 0 and 20`);
-      }
-      if (entry.exam < 0 || entry.exam > 60) {
-        issues.push(`Row ${entry.rowNumber}: Exam score (${entry.exam}) must be between 0 and 60`);
-      }
-      if (entry.attendance !== null && (isNaN(entry.attendance) || entry.attendance < 0)) {
-        issues.push(`Row ${entry.rowNumber}: Attendance must be a non-negative number`);
-      }
-    });
-    return issues;
-  }, [csvParsed.entries]);
+  const createCsvFormData = () => {
+    const formData = new FormData();
+    if (csvFile) formData.append('csvFile', csvFile);
+    else formData.append('csvText', csvText);
+    formData.append('fileName', csvFile?.name || 'pasted-results.csv');
+    formData.append('sessionId', csvSessionId);
+    formData.append('termId', csvTermId);
+    formData.append('classId', csvClassFilter === 'all' ? '' : csvClassFilter);
+    return formData;
+  };
 
-  // -------------------------------------------------------------
-  // Submit CSV Upload to Backend
-  // -------------------------------------------------------------
-  const handleUploadCsv = async () => {
+  const handlePreviewCsv = async () => {
     if (!csvFile && !csvText) {
       setCsvErrorMessage('Please select a CSV file first');
       return;
     }
 
-    if (csvParsed.errors.length > 0 || scoreValidationErrors.length > 0) {
-      setCsvErrorMessage('Please correct the validation errors before uploading.');
+    if (!csvSessionId || !csvTermId) {
+      setCsvErrorMessage('Select an academic session and term before previewing the CSV.');
       return;
     }
 
     setCsvUploading(true);
     setCsvErrorMessage('');
-    setCsvSuccessResult(null);
 
     try {
-      const formData = new FormData();
-      if (csvFile) {
-        formData.append('csvFile', csvFile);
-      } else {
-        formData.append('csvText', csvText);
-      }
-      formData.append('sessionId', csvSessionId);
-      formData.append('termId', csvTermId);
-
-      const result = await api('/results/upload-csv', {
+      const preview = await api('/results/upload-csv/preview', {
         method: 'POST',
-        body: formData
+        body: createCsvFormData()
       });
-
-      setCsvSuccessResult(result);
-      // Refresh students and lookups in case new data is present
-      const refreshedStudents = await api('/students').catch(() => lookups.students);
-      setLookups((cur) => ({ ...cur, students: refreshedStudents }));
-
-      // Clear the file input so it can be used again
-      setCsvFile(null);
-      setCsvText('');
-      setCsvParsed({ entries: [], errors: [] });
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      setCsvPreview(preview);
+      setOverwriteExisting(false);
     } catch (err) {
-      console.error(err);
       const details = Array.isArray(err.data?.errors) ? err.data.errors : [];
       setCsvErrorMessage([err.message || 'CSV upload failed', ...details].join('\n'));
     } finally {
       setCsvUploading(false);
     }
   };
+
+  const handleConfirmCsvUpload = async () => {
+    if (!csvPreview) return;
+    setCsvUploading(true);
+    setCsvErrorMessage('');
+
+    try {
+      const formData = createCsvFormData();
+      formData.append('confirmUpload', 'true');
+      formData.append('overwriteExisting', String(overwriteExisting));
+      formData.append('reviewToken', csvPreview.reviewToken);
+      const result = await api('/results/upload-csv/confirm', {
+        method: 'POST',
+        body: formData
+      });
+
+      setCsvSuccessResult(result);
+      setCsvPreview(null);
+      setCsvFile(null);
+      setCsvText('');
+      setCsvParsed({ entries: [], errors: [] });
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      await loadUploadHistory();
+    } catch (err) {
+      if (err.data?.preview) setCsvPreview(err.data.preview);
+      setCsvErrorMessage(err.message || 'CSV upload failed');
+    } finally {
+      setCsvUploading(false);
+    }
+  };
+
+  async function loadUploadHistory() {
+    setUploadHistoryLoading(true);
+    setUploadHistoryError('');
+    try {
+      const batches = await api('/results/upload-batches');
+      setUploadHistory(batches);
+    } catch (err) {
+      setUploadHistoryError(err.message || 'Unable to load upload history.');
+    } finally {
+      setUploadHistoryLoading(false);
+    }
+  }
+
+  async function viewUploadBatch(batchId) {
+    setUploadHistoryError('');
+    try {
+      const batch = await api(`/results/upload-batches/${batchId}`);
+      setSelectedUploadBatch(batch);
+    } catch (err) {
+      setUploadHistoryError(err.message || 'Unable to load upload details.');
+    }
+  }
+
+  async function downloadBatchReport(batchId) {
+    setUploadHistoryError('');
+    try {
+      const report = await api(`/results/upload-batches/${batchId}/report`);
+      const escapeCsv = (value) => {
+        const text = value == null ? '' : String(value);
+        return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      };
+      const rows = [
+        ['row_number', 'student_name', 'admission_number', 'class', 'subject', 'status', 'error', 'recommended_action']
+      ];
+      report.rows.forEach((row) => {
+        const issues = row.errors?.length ? row.errors : [{ description: '', recommendedAction: '' }];
+        issues.forEach((item) => rows.push([
+          row.rowNumber,
+          row.studentName,
+          row.admissionNumber,
+          row.className,
+          row.subject,
+          row.status,
+          item.description,
+          item.recommendedAction
+        ]));
+      });
+      downloadCsvFile(rows.map((row) => row.map(escapeCsv).join(',')).join('\r\n'), `validation-report-${batchId}.csv`);
+    } catch (err) {
+      setUploadHistoryError(err.message || 'Unable to download validation report.');
+    }
+  }
+
+  async function rollbackUploadBatch(batchId) {
+    if (!window.confirm('Roll back this entire upload batch? Results changed after the upload will block rollback.')) return;
+    setUploadHistoryError('');
+    try {
+      await api(`/results/upload-batches/${batchId}/rollback`, { method: 'POST' });
+      await loadUploadHistory();
+      if (selectedUploadBatch?.batchId === batchId) {
+        await viewUploadBatch(batchId);
+      }
+    } catch (err) {
+      setUploadHistoryError(err.message || 'Unable to roll back this upload batch.');
+    }
+  }
 
   // Inspect student in manual mode
   const handleInspectStudent = (studentId) => {
@@ -424,6 +505,18 @@ export default function Results() {
             <Edit3 size={16} />
             Enter / Edit Results
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-bold transition ${
+              activeTab === 'history'
+                ? 'bg-primary text-white shadow-xs'
+                : 'text-slate-600 hover:text-ink'
+            }`}
+          >
+            <History size={16} />
+            Upload History
+          </button>
         </div>
       </header>
 
@@ -454,7 +547,10 @@ export default function Results() {
                 <label className="mb-1 block text-xs font-bold text-slate-600">Academic Session</label>
                 <select
                   value={csvSessionId}
-                  onChange={(e) => setCsvSessionId(e.target.value)}
+                  onChange={(e) => {
+                    setCsvSessionId(e.target.value);
+                    setCsvPreview(null);
+                  }}
                   className="w-full"
                 >
                   {lookups.sessions.map((s) => (
@@ -469,7 +565,10 @@ export default function Results() {
                 <label className="mb-1 block text-xs font-bold text-slate-600">Term</label>
                 <select
                   value={csvTermId}
-                  onChange={(e) => setCsvTermId(e.target.value)}
+                  onChange={(e) => {
+                    setCsvTermId(e.target.value);
+                    setCsvPreview(null);
+                  }}
                   className="w-full"
                 >
                   {lookups.terms.map((t) => (
@@ -481,10 +580,13 @@ export default function Results() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-600">Class Filter (Optional)</label>
+                <label className="mb-1 block text-xs font-bold text-slate-600">Selected class (optional)</label>
                 <select
                   value={csvClassFilter}
-                  onChange={(e) => setCsvClassFilter(e.target.value)}
+                  onChange={(e) => {
+                    setCsvClassFilter(e.target.value);
+                    setCsvPreview(null);
+                  }}
                   className="w-full"
                 >
                   <option value="all">All Classes ({lookups.students.length} students)</option>
@@ -604,20 +706,6 @@ export default function Results() {
               </div>
             )}
 
-            {scoreValidationErrors.length > 0 && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
-                <div className="flex items-center gap-2 font-bold mb-1.5 text-amber-900">
-                  <AlertTriangle size={16} />
-                  <span>Found {scoreValidationErrors.length} score value warning(s):</span>
-                </div>
-                <ul className="list-inside list-disc space-y-1">
-                  {scoreValidationErrors.slice(0, 10).map((err, i) => (
-                    <li key={i}>{err}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
             {/* General Error Message */}
             {csvErrorMessage && (
               <div className="whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs font-bold text-rose-700">
@@ -625,31 +713,33 @@ export default function Results() {
               </div>
             )}
 
-            {/* Upload Button */}
-            {csvParsed.entries.length > 0 && (
+            {/* Preview Button */}
+            {(csvFile || csvText) && !csvPreview && (
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={handleUploadCsv}
-                  disabled={csvUploading || csvParsed.errors.length > 0 || scoreValidationErrors.length > 0}
+                  onClick={handlePreviewCsv}
+                  disabled={csvUploading}
                   className={primaryButton}
                 >
-                  <Upload size={16} />
-                  {csvUploading ? 'Uploading & Processing Results...' : `Upload Results for ${distinctStudentsCount} Student(s)`}
+                  <RefreshCw size={16} className={csvUploading ? 'animate-spin' : ''} />
+                  {csvUploading ? 'Validating CSV...' : 'Validate & Preview Results'}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowPreviewTable(!showPreviewTable)}
-                  className={secondaryButton}
-                >
-                  {showPreviewTable ? 'Hide Preview' : 'Show Preview'} ({csvParsed.entries.length} rows)
-                </button>
+                {csvParsed.entries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPreviewTable(!showPreviewTable)}
+                    className={secondaryButton}
+                  >
+                    {showPreviewTable ? 'Hide Local Preview' : 'Show Local Preview'} ({csvParsed.entries.length} rows)
+                  </button>
+                )}
               </div>
             )}
 
             {/* Parsed Rows Preview Table */}
-            {showPreviewTable && csvParsed.entries.length > 0 && (
+            {showPreviewTable && !csvPreview && csvParsed.entries.length > 0 && (
               <div className="space-y-2 pt-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Previewing Parsed Records (First {Math.min(15, csvParsed.entries.length)} of {csvParsed.entries.length} rows)
@@ -664,40 +754,114 @@ export default function Results() {
                         <th>1st CA (20)</th>
                         <th>2nd CA (20)</th>
                         <th>Exam (60)</th>
-                        <th>Total</th>
                         <th>Attendance</th>
                         <th>Principal Remark</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {csvParsed.entries.slice(0, 15).map((entry, idx) => {
-                        const rowTotal = Number(entry.firstCa || 0) + Number(entry.secondCa || 0) + Number(entry.exam || 0);
-                        return (
-                          <tr key={idx}>
-                            <td data-label="#">{entry.rowNumber || idx + 1}</td>
-                            <td data-label="Admission No" className="font-bold text-ink">
-                              {entry.admissionNumber}
-                            </td>
-                            <td data-label="Subject">{entry.subject}</td>
-                            <td data-label="1st CA">{entry.firstCa}</td>
-                            <td data-label="2nd CA">{entry.secondCa}</td>
-                            <td data-label="Exam">{entry.exam}</td>
-                            <td data-label="Total" className="font-extrabold text-primary">
-                              {rowTotal}
-                            </td>
-                            <td data-label="Attendance">{entry.attendance ?? '-'}</td>
-                            <td data-label="Remark" className="truncate max-w-[180px]">
-                              {entry.principalRemark || '-'}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {csvParsed.entries.slice(0, 15).map((entry, idx) => (
+                        <tr key={idx}>
+                          <td data-label="#">{entry.rowNumber || idx + 1}</td>
+                          <td data-label="Admission No" className="font-bold text-ink">
+                            {entry.admissionNumber}
+                          </td>
+                          <td data-label="Subject">{entry.subject}</td>
+                          <td data-label="1st CA">{entry.firstCa}</td>
+                          <td data-label="2nd CA">{entry.secondCa}</td>
+                          <td data-label="Exam">{entry.exam}</td>
+                          <td data-label="Attendance">{entry.attendance ?? '-'}</td>
+                          <td data-label="Remark" className="truncate max-w-[180px]">
+                            {entry.principalRemark || '-'}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
               </div>
             )}
           </div>
+
+          {csvPreview && (
+            <div className="space-y-4 rounded-lg border border-sky-200 bg-sky-50/70 p-4">
+              <div>
+                <h3 className="text-sm font-extrabold text-sky-950">Review complete CSV preview</h3>
+                <p className="mt-1 text-xs text-sky-900">
+                  Source values are preserved as supplied. No database changes have been made yet.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-7">
+                {[
+                  ['Students', csvPreview.summary.totalStudents],
+                  ['Subjects', csvPreview.summary.totalSubjects],
+                  ['Result records', csvPreview.summary.totalRecords],
+                  ['Valid', csvPreview.summary.validRecords],
+                  ['Invalid', csvPreview.summary.invalidRecords],
+                  ['Duplicates', csvPreview.summary.duplicateRecords],
+                  ['Missing values', csvPreview.summary.missingValues]
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-md border border-sky-100 bg-white px-2.5 py-2">
+                    <div className="text-[10px] font-bold uppercase text-slate-500">{label}</div>
+                    <div className="mt-0.5 font-extrabold text-ink">{value}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="responsive-table max-h-[34rem] overflow-auto rounded-lg border border-line bg-white">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Row number</th><th>Student name</th><th>Admission number</th><th>Class</th><th>Subject</th>
+                      <th>1st CA</th><th>2nd CA</th><th>Exam</th><th>Status</th><th>Error description</th><th>Recommended action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...(csvPreview.globalErrors || []), ...(csvPreview.rows || [])].map((row, index) => {
+                      const descriptions = (row.errors || []).map((item) => item.description).filter(Boolean);
+                      const actions = (row.errors || []).map((item) => item.recommendedAction).filter(Boolean);
+                      return (
+                        <tr key={`${row.rowNumber}-${index}`}>
+                          <td data-label="Row number">{row.rowNumber}</td>
+                          <td data-label="Student name">{row.studentName || '-'}</td>
+                          <td data-label="Admission number">{row.admissionNumber || '-'}</td>
+                          <td data-label="Class">{row.className || '-'}</td>
+                          <td data-label="Subject">{row.subject || '-'}</td>
+                          <td data-label="1st CA">{row.firstCa ?? ''}</td>
+                          <td data-label="2nd CA">{row.secondCa ?? ''}</td>
+                          <td data-label="Exam">{row.exam ?? ''}</td>
+                          <td data-label="Status" className={row.status === 'invalid' ? 'font-bold text-rose-700' : row.status === 'existing' ? 'font-bold text-amber-700' : 'font-bold text-emerald-700'}>
+                            {row.status || 'Invalid'}
+                          </td>
+                          <td data-label="Error description" className="min-w-[220px] whitespace-normal">{descriptions.length ? descriptions.join(' ') : '—'}</td>
+                          <td data-label="Recommended action" className="min-w-[220px] whitespace-normal">{actions.length ? actions.join(' ') : '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {csvPreview.summary.existingRecords > 0 && (
+                <label className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+                  <input type="checkbox" checked={overwriteExisting} onChange={(event) => setOverwriteExisting(event.target.checked)} />
+                  <span>
+                    I explicitly authorize overwriting {csvPreview.summary.existingRecords} existing result record(s).
+                    Leave unchecked to preserve those records and reject these duplicate rows.
+                  </span>
+                </label>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" onClick={handleConfirmCsvUpload} disabled={csvUploading} className={primaryButton}>
+                  <Upload size={16} />
+                  {csvUploading ? 'Saving confirmed results...' : `Confirm & Upload ${csvPreview.summary.validRecords} valid record(s)`}
+                </button>
+                <button type="button" onClick={handleClearCsv} disabled={csvUploading} className={secondaryButton}>Cancel upload</button>
+                <p className="m-0 text-xs text-slate-600">Invalid rows are retained in the report and are not saved.</p>
+              </div>
+            </div>
+          )}
 
           {/* Success Banner Card */}
           {csvSuccessResult && (
@@ -772,6 +936,116 @@ export default function Results() {
                     </button>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'history' && (
+        <div className="space-y-5">
+          <div className={`${panel} space-y-4 bg-white`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+              <div>
+                <h2 className="text-base font-bold text-ink">CSV Upload History</h2>
+                <p className="mt-1 text-xs text-slate-500">Review imports, download reports, and safely roll back a batch.</p>
+              </div>
+              <button type="button" onClick={loadUploadHistory} disabled={uploadHistoryLoading} className={secondaryButton}>
+                <RefreshCw size={15} className={uploadHistoryLoading ? 'animate-spin' : ''} />
+                Refresh
+              </button>
+            </div>
+
+            {uploadHistoryError && <p className="m-0 rounded-md bg-rose-50 p-3 text-xs font-bold text-rose-700">{uploadHistoryError}</p>}
+            {uploadHistoryLoading && <p className="m-0 text-sm text-slate-500">Loading upload history...</p>}
+            {!uploadHistoryLoading && uploadHistory.length === 0 && (
+              <p className="m-0 text-sm text-slate-500">No CSV upload batches have been recorded.</p>
+            )}
+
+            {uploadHistory.length > 0 && (
+              <div className="responsive-table overflow-x-auto rounded-lg border border-line">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>File name</th><th>Class</th><th>Session</th><th>Term</th><th>Uploaded</th>
+                      <th>Rejected</th><th>Administrator</th><th>Upload date</th><th>Status</th><th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {uploadHistory.map((batch) => (
+                      <tr key={batch.batchId}>
+                        <td data-label="File name">{batch.fileName}</td>
+                        <td data-label="Class">{batch.className || '-'}</td>
+                        <td data-label="Session">{batch.sessionName}</td>
+                        <td data-label="Term">{batch.termName}</td>
+                        <td data-label="Uploaded">{batch.uploadedCount}</td>
+                        <td data-label="Rejected">{batch.rejectedCount}</td>
+                        <td data-label="Administrator">{batch.uploadedBy}</td>
+                        <td data-label="Upload date">{batch.uploadedAt ? new Date(batch.uploadedAt).toLocaleString() : '-'}</td>
+                        <td data-label="Status" className="font-bold">{batch.status}</td>
+                        <td data-label="Actions">
+                          <div className="flex flex-wrap gap-2">
+                            <button type="button" onClick={() => viewUploadBatch(batch.batchId)} className="text-xs font-bold text-primary hover:underline">
+                              <Eye size={14} className="mr-1 inline" />View
+                            </button>
+                            <button type="button" onClick={() => downloadBatchReport(batch.batchId)} className="text-xs font-bold text-primary hover:underline">
+                              <Download size={14} className="mr-1 inline" />Report
+                            </button>
+                            <button type="button" onClick={() => rollbackUploadBatch(batch.batchId)} disabled={batch.status === 'rolled_back'} className="text-xs font-bold text-rose-700 hover:underline disabled:opacity-40">
+                              <RotateCcw size={14} className="mr-1 inline" />Rollback
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {selectedUploadBatch && (
+            <div className={`${panel} space-y-4 bg-white`}>
+              <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-ink">Batch details: {selectedUploadBatch.fileName}</h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {selectedUploadBatch.batchId} · {selectedUploadBatch.uploadedRecords?.length || 0} saved · {selectedUploadBatch.rejectedCount} rejected
+                  </p>
+                </div>
+                <button type="button" onClick={() => setSelectedUploadBatch(null)} className={secondaryButton}>Close</button>
+              </div>
+
+              <h4 className="m-0 text-xs font-bold uppercase tracking-wide text-slate-600">Uploaded records</h4>
+              <div className="responsive-table max-h-80 overflow-auto rounded-lg border border-line">
+                <table>
+                  <thead><tr><th>Row</th><th>Student</th><th>Admission</th><th>Class</th><th>Subject</th><th>1st CA</th><th>2nd CA</th><th>Exam</th><th>Total</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {(selectedUploadBatch.uploadedRecords || []).map((record, index) => (
+                      <tr key={`${record.rowNumber}-${index}`}>
+                        <td>{record.rowNumber}</td><td>{record.studentName}</td><td>{record.admissionNumber}</td><td>{record.className}</td><td>{record.subject}</td>
+                        <td>{record.firstCa}</td><td>{record.secondCa}</td><td>{record.exam}</td><td>{record.total}</td><td>{record.status}</td>
+                      </tr>
+                    ))}
+                    {!selectedUploadBatch.uploadedRecords?.length && <tr><td colSpan="10">No records were saved in this batch.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+
+              <h4 className="m-0 text-xs font-bold uppercase tracking-wide text-slate-600">Validation report</h4>
+              <div className="responsive-table max-h-80 overflow-auto rounded-lg border border-line">
+                <table>
+                  <thead><tr><th>Row</th><th>Student</th><th>Admission</th><th>Subject</th><th>Status</th><th>Error</th><th>Recommended action</th></tr></thead>
+                  <tbody>
+                    {(selectedUploadBatch.rows || []).map((row, index) => (
+                      <tr key={`${row.rowNumber}-${index}`}>
+                        <td>{row.rowNumber}</td><td>{row.studentName || '-'}</td><td>{row.admissionNumber || '-'}</td><td>{row.subject || '-'}</td><td>{row.status}</td>
+                        <td>{(row.errors || []).map((item) => item.description).join(' ') || '—'}</td>
+                        <td>{(row.errors || []).map((item) => item.recommendedAction).join(' ') || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
