@@ -97,6 +97,7 @@ export async function api(path, options = {}) {
     const message = data && data.message ? data.message : response.statusText || 'Request failed';
     const error = new Error(message);
     error.status = response.status;
+    error.data = data;
     throw error;
   }
 

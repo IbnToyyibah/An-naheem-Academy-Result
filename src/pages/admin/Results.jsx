@@ -369,7 +369,8 @@ export default function Results() {
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       console.error(err);
-      setCsvErrorMessage(err.message || 'CSV upload failed');
+      const details = Array.isArray(err.data?.errors) ? err.data.errors : [];
+      setCsvErrorMessage([err.message || 'CSV upload failed', ...details].join('\n'));
     } finally {
       setCsvUploading(false);
     }
@@ -619,7 +620,7 @@ export default function Results() {
 
             {/* General Error Message */}
             {csvErrorMessage && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs font-bold text-rose-700">
+              <div className="whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs font-bold text-rose-700">
                 {csvErrorMessage}
               </div>
             )}
