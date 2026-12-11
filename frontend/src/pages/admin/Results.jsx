@@ -507,7 +507,7 @@ export default function Results() {
             }`}
           >
             <Edit3 size={16} />
-            Single Student Entry
+            Enter / Edit Results
           </button>
         </div>
       </header>
@@ -838,7 +838,7 @@ export default function Results() {
                               onClick={() => handleInspectStudent(st.id)}
                               className="text-xs font-bold text-primary hover:underline ml-2"
                             >
-                              Inspect
+                              Edit Scores
                             </button>
                           </div>
                         ))}
@@ -853,7 +853,7 @@ export default function Results() {
                       className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-800"
                     >
                       <UserCheck size={15} />
-                      Switch to Single Student View to Verify Results
+                      Open Single Student Editor
                     </button>
                   </div>
                 </div>
@@ -870,11 +870,11 @@ export default function Results() {
         <div className="space-y-4">
         <form className={`${panel} ${formGrid} bg-white`} onSubmit={submitManual}>
           <div className="flex flex-col gap-1 border-b border-line pb-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-base font-bold text-ink">Single Student Result Entry</h2>
+            <h2 className="text-base font-bold text-ink">Enter or Edit Student Results</h2>
             <p className="text-xs text-slate-500">
               {hasSavedResults
-                ? 'Editing saved results for this student and term.'
-                : 'Enter CA and exam scores for each subject.'}
+                ? 'Saved scores are loaded. Edit them and select Update Results to save your changes.'
+                : 'Select a student, session, and term to load saved scores or enter new results.'}
             </p>
           </div>
 
@@ -975,7 +975,7 @@ export default function Results() {
                         type="number"
                         min="0"
                         max="20"
-                        value={scores[subject.id]?.firstCa || ''}
+                        value={scores[subject.id]?.firstCa ?? ''}
                         onChange={(e) => updateScore(subject.id, 'firstCa', e.target.value)}
                       />
                     </td>
@@ -984,7 +984,7 @@ export default function Results() {
                         type="number"
                         min="0"
                         max="20"
-                        value={scores[subject.id]?.secondCa || ''}
+                        value={scores[subject.id]?.secondCa ?? ''}
                         onChange={(e) => updateScore(subject.id, 'secondCa', e.target.value)}
                       />
                     </td>
@@ -993,7 +993,7 @@ export default function Results() {
                         type="number"
                         min="0"
                         max="60"
-                        value={scores[subject.id]?.exam || ''}
+                        value={scores[subject.id]?.exam ?? ''}
                         onChange={(e) => updateScore(subject.id, 'exam', e.target.value)}
                       />
                     </td>
