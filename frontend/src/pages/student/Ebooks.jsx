@@ -4,7 +4,6 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { api, apiUrl } from '../../services/api.js';
 
 const imageFormats = ['png', 'jpg', 'jpeg'];
-const wordFormats = ['doc', 'docx'];
 
 export default function Ebooks() {
   const { user } = useAuth();
@@ -41,7 +40,7 @@ export default function Ebooks() {
   const visibleEbooks = subject ? ebooks.filter((ebook) => ebook.subject_name === subject) : ebooks;
 
   function openReader(ebook) {
-    if (imageFormats.includes(ebook.file_format) || ebook.file_format === 'pdf') setReading(ebook);
+    if (imageFormats.includes(ebook.file_format)) setReading(ebook);
     else window.open(ebookFileUrl(ebook), '_blank', 'noopener,noreferrer');
   }
 
@@ -112,21 +111,7 @@ export default function Ebooks() {
               </div>
             </header>
             <div className="min-h-0 flex-1 bg-slate-100 p-2">
-              {reading.file_format === 'pdf' ? (
-                <iframe className="h-full w-full rounded border-0 bg-white" title={reading.title} src={ebookFileUrl(reading)} />
-              ) : wordFormats.includes(reading.file_format) ? (
-                <iframe
-                  className="h-full w-full rounded border-0 bg-white"
-                  title={`Online reader for ${reading.title}`}
-                  src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(ebookFileUrl(reading))}`}
-                />
-              ) : imageFormats.includes(reading.file_format) ? (
-                <div className="grid h-full place-items-center overflow-auto"><img className="max-h-full max-w-full object-contain" src={ebookFileUrl(reading)} alt={reading.title} /></div>
-              ) : (
-                <div className="grid h-full place-items-center text-center text-muted">
-                  Online reading is not available for this file. Download it to open it.
-                </div>
-              )}
+              <div className="grid h-full place-items-center overflow-auto"><img className="max-h-full max-w-full object-contain" src={ebookFileUrl(reading)} alt={reading.title} /></div>
             </div>
           </section>
         </div>
