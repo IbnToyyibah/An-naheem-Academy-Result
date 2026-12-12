@@ -3,7 +3,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 export default function ProtectedRoute({ role }) {
   const { user } = useAuth();
-  if (!user) return <Navigate to={role === 'admin' ? '/admin-login' : '/parent-login'} replace />;
-  if (role && user.role !== role) return <Navigate to={role === 'admin' ? '/admin-login' : '/parent-login'} replace />;
+  const loginPath = role === 'admin' ? '/admin-login' : role === 'student' ? '/student-login' : '/parent-login';
+  if (!user) return <Navigate to={loginPath} replace />;
+  if (role && user.role !== role) return <Navigate to={loginPath} replace />;
   return <Outlet />;
 }

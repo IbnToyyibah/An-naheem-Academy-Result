@@ -22,7 +22,7 @@ export function assetUrl(path) {
 }
 
 function redirectToLogin(role) {
-  const target = role === 'parent' ? '/#/parent-login' : '/#/admin-login';
+  const target = role === 'parent' ? '/#/parent-login' : role === 'student' ? '/#/student-login' : '/#/admin-login';
   if (window.location.hash !== target) window.location.assign(target);
 }
 
@@ -91,6 +91,7 @@ export async function api(path, options = {}) {
       localStorage.removeItem('user');
       window.dispatchEvent(new Event('auth:logout'));
       if (path.startsWith('/parent')) redirectToLogin('parent');
+      else if (path.startsWith('/student')) redirectToLogin('student');
       else if (path.startsWith('/admin')) redirectToLogin('admin');
     }
 

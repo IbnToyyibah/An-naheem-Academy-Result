@@ -21,7 +21,6 @@ function readTokenPayload(token) {
 
 function inferRoleFromToken(tokenUser) {
   if (tokenUser?.role) return tokenUser.role;
-  if (tokenUser?.studentId || tokenUser?.admissionNumber) return 'parent';
   if (tokenUser?.email) return 'admin';
   return null;
 }
@@ -51,6 +50,11 @@ function readStoredUser() {
       nextUser.admissionNumber = tokenUser.admissionNumber || storedUser?.admissionNumber;
     }
 
+    if (inferredRole === 'student') {
+      nextUser.studentId = tokenUser.studentId || tokenUser.id;
+      nextUser.admissionNumber = tokenUser.admissionNumber || storedUser?.admissionNumber;
+    }
+
     if (inferredRole === 'admin') {
       nextUser.email = tokenUser.email || storedUser?.email;
     }
@@ -68,7 +72,7 @@ export function AuthProvider({ children }) {
   async function login(role, credentials) {
     clearStoredAuth();
     setUser(null);
-    const path = role === 'admin' ? '/auth/admin/login' : '/auth/parent/login';
+    const path = role === 'admin' ? '/auth/admin/login' : role === 'student' ? '/auth/student/login' : '/auth/parent/login';
     const data = await api(path, {
       method: 'POST',
       body: JSON.stringify(credentials),
@@ -88,6 +92,11 @@ export function AuthProvider({ children }) {
     };
 
     if (normalizedRole === 'parent') {
+      nextUser.studentId = tokenUser?.studentId || data.user?.studentId;
+      nextUser.admissionNumber = tokenUser?.admissionNumber || data.user?.admissionNumber;
+    }
+
+    if (normalizedRole === 'student') {
       nextUser.studentId = tokenUser?.studentId || data.user?.studentId;
       nextUser.admissionNumber = tokenUser?.admissionNumber || data.user?.admissionNumber;
     }

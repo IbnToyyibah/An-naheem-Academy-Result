@@ -19,6 +19,8 @@ import Payments from './pages/admin/Payments.jsx';
 import ResultPayment from './pages/ResultPayment.jsx';
 import ResultAccess from './pages/ResultAccess.jsx';
 import EPortal from './pages/landing/EPortal.jsx';
+import Ebooks from './pages/student/Ebooks.jsx';
+import AdminEbooks from './pages/admin/Ebooks.jsx';
 
 export default function App() {
   const location = useLocation();
@@ -60,12 +62,14 @@ export default function App() {
       <Route path="/admin/login" element={<Navigate to="/admin-login" replace />} />
       <Route path="/parent-login" element={<Login role="parent" />} />
       <Route path="/parent/login" element={<Navigate to="/parent-login" replace />} />
+      <Route path="/student-login" element={<Login role="student" />} />
 
       <Route element={<ProtectedRoute role="admin" />}>
         <Route element={<Layout role="admin" />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/students" element={<Students />} />
           <Route path="/admin/results" element={<Results />} />
+          <Route path="/admin/ebooks" element={<AdminEbooks />} />
           <Route path="/admin/settings" element={<Settings />} />
           <Route path="/admin/payments" element={<Payments />} />
         </Route>
@@ -76,6 +80,12 @@ export default function App() {
           <Route path="/parent" element={<ParentDashboard />} />
           <Route path="/parent/profile" element={<ParentProfile />} />
           <Route path="/parent/result" element={<ParentResult />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute role="student" />}>
+        <Route element={<Layout role="student" />}>
+          <Route path="/student/ebooks" element={<Ebooks />} />
         </Route>
       </Route>
 
