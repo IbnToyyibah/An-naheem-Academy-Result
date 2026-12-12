@@ -14,6 +14,7 @@ export default function Ebooks() {
     .filter(Boolean)
     .join(' ');
   const [ebooks, setEbooks] = useState([]);
+  const [subject, setSubject] = useState('');
   const [reading, setReading] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -36,6 +37,9 @@ export default function Ebooks() {
     };
   }, []);
 
+  const subjects = [...new Set(ebooks.map((ebook) => ebook.subject_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const visibleEbooks = subject ? ebooks.filter((ebook) => ebook.subject_name === subject) : ebooks;
+
   function openReader(ebook) {
     if (imageFormats.includes(ebook.file_format) || ebook.file_format === 'pdf') setReading(ebook);
     else window.open(ebookFileUrl(ebook), '_blank', 'noopener,noreferrer');
@@ -57,11 +61,17 @@ export default function Ebooks() {
       </header>
 
       {error && <p role="alert" className="error">{error}</p>}
+      <label className="grid max-w-sm gap-1.5 font-bold text-[#344054]">Filter by subject
+        <select value={subject} onChange={(event) => setSubject(event.target.value)}>
+          <option value="">All subjects</option>
+          {subjects.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </label>
       {loading ? (
         <div className="rounded-lg border border-line bg-white p-8 text-center text-muted">Loading your ebooks…</div>
-      ) : ebooks.length ? (
+      ) : visibleEbooks.length ? (
         <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
-          {ebooks.map((ebook) => (
+          {visibleEbooks.map((ebook) => (
             <article key={ebook.id} className="flex min-w-0 items-start gap-3 rounded-lg border border-line bg-white p-4 shadow-panel">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
                 {imageFormats.includes(ebook.file_format) ? <Image size={19} /> : <FileText size={19} />}
@@ -73,6 +83,7 @@ export default function Ebooks() {
                   <span><span className="font-semibold text-muted">Subject:</span> {ebook.subject_name}</span>
                   <span>{ebook.file_format.toUpperCase()}</span>
                 </p>
+                {ebook.description && <p className="mb-2 line-clamp-3 text-sm text-muted">{ebook.description}</p>}
                 <p className="mb-0 break-all text-xs text-muted">{ebook.file_name}</p>
               </div>
               <div className="flex shrink-0 gap-1">
@@ -87,7 +98,7 @@ export default function Ebooks() {
           ))}
         </div>
       ) : (
-        !error && <div className="rounded-lg border border-dashed border-line p-8 text-center text-muted">No ebooks have been assigned to your class yet.</div>
+        !error && <div className="rounded-lg border border-dashed border-line p-8 text-center text-muted">{subject ? `No ebooks are available for ${subject} yet.` : 'No ebooks have been assigned to your class yet.'}</div>
       )}
 
       {reading && (

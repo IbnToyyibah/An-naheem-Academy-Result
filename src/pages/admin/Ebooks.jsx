@@ -22,7 +22,7 @@ export default function Ebooks({ studentView = false }) {
   const [ebooks, setEbooks] = useState([]);
   const [filterClass, setFilterClass] = useState('');
   const [filterSubject, setFilterSubject] = useState('');
-  const [form, setForm] = useState({ title: '', className: '', subjectName: '' });
+  const [form, setForm] = useState({ title: '', description: '', className: '', subjectName: '' });
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -83,13 +83,14 @@ export default function Ebooks({ studentView = false }) {
     if (file.size > 25 * 1024 * 1024) return setError('The ebook file must be 25 MB or smaller.');
     const data = new FormData();
     data.append('title', form.title);
+    data.append('description', form.description);
     data.append('className', form.className);
     data.append('subjectName', form.subjectName);
     data.append('file', file);
     setBusy(true);
     try {
       await api('/admin/ebooks', { method: 'POST', body: data, timeout: 120000 });
-      setForm((current) => ({ ...current, title: '' }));
+      setForm((current) => ({ ...current, title: '', description: '' }));
       setFile(null);
       uploadForm.reset();
       setNotice('Ebook uploaded successfully.');
@@ -136,6 +137,9 @@ export default function Ebooks({ studentView = false }) {
           <label className="grid gap-1.5 font-bold text-[#344054]">Ebook title
             <input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Algebra Revision Notes" />
           </label>
+          <label className="col-span-2 grid gap-1.5 font-bold text-[#344054] max-[760px]:col-span-1">Short description
+            <textarea maxLength={500} rows={2} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="A few notes about the topics, chapters, or skills inside this book." />
+          </label>
           <label className="grid gap-1.5 font-bold text-[#344054]">Class
             <select required value={form.className} onChange={(event) => setForm({ ...form, className: event.target.value, subjectName: '' })}>
               <option value="">Select class</option>{classes.map((name) => <option key={name}>{name}</option>)}
@@ -174,7 +178,7 @@ export default function Ebooks({ studentView = false }) {
         {ebooks.length ? <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
           {ebooks.map((ebook) => <article className="flex min-w-0 items-start gap-3 rounded-lg border border-line bg-slate-50 p-4" key={ebook.id}>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-primary">{['png', 'jpg', 'jpeg'].includes(ebook.file_format) ? <Image size={19} /> : <FileText size={19} />}</span>
-            <div className="min-w-0 flex-1"><h3 className="mb-1 break-words font-extrabold">{ebook.title}</h3><p className="mb-2 text-xs">{ebook.class_name} · {ebook.subject_name} · {ebook.file_format.toUpperCase()}</p><p className="mb-0 break-all text-xs text-muted">{ebook.file_name}</p></div>
+            <div className="min-w-0 flex-1"><h3 className="mb-1 break-words font-extrabold">{ebook.title}</h3><p className="mb-2 text-xs">{ebook.class_name} · {ebook.subject_name} · {ebook.file_format.toUpperCase()}</p>{ebook.description && <p className="mb-2 line-clamp-3 text-sm text-muted">{ebook.description}</p>}<p className="mb-0 break-all text-xs text-muted">{ebook.file_name}</p></div>
             <div className="flex shrink-0 gap-1">
               <button className="icon" onClick={() => openReader(ebook)} aria-label={`Read ${ebook.title}`} title="Read here"><BookOpenText size={17} /></button>
               <a className="icon" href={ebookFileUrl(ebook, true)} aria-label={`Download ${ebook.title}`} title="Download"><Download size={17} /></a>
