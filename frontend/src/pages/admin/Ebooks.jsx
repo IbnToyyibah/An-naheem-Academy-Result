@@ -76,6 +76,7 @@ export default function Ebooks() {
 
   async function handleUpload(event) {
     event.preventDefault();
+    const uploadForm = event.currentTarget;
     setError('');
     setNotice('');
     if (!file) {
@@ -97,7 +98,7 @@ export default function Ebooks() {
       await api('/admin/ebooks', { method: 'POST', body: data, timeout: 120000 });
       setForm((current) => ({ ...current, title: '' }));
       setFile(null);
-      event.currentTarget.reset();
+      uploadForm.reset();
       setNotice('Ebook uploaded successfully.');
       await loadEbooks();
     } catch (requestError) {

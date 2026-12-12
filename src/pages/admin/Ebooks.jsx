@@ -76,6 +76,7 @@ export default function Ebooks({ studentView = false }) {
 
   async function handleUpload(event) {
     event.preventDefault();
+    const uploadForm = event.currentTarget;
     setError('');
     setNotice('');
     if (!file) return setError('Choose a PDF, Word, PNG, or JPEG file.');
@@ -90,7 +91,7 @@ export default function Ebooks({ studentView = false }) {
       await api('/admin/ebooks', { method: 'POST', body: data, timeout: 120000 });
       setForm((current) => ({ ...current, title: '' }));
       setFile(null);
-      event.currentTarget.reset();
+      uploadForm.reset();
       setNotice('Ebook uploaded successfully.');
       await loadEbooks();
     } catch (err) {
