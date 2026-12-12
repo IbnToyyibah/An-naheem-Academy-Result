@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Download, FileText, Image, Trash2, Upload, BookOpenText, X } from 'lucide-react';
-import { api } from '../../services/api.js';
+import { api, apiUrl } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 const classes = ['JSS 1', 'JSS 2', 'JSS 3', 'SS 1', 'SS 2', 'SS 3'];
@@ -22,7 +22,7 @@ export default function Ebooks({ studentView = false }) {
   const [ebooks, setEbooks] = useState([]);
   const [filterClass, setFilterClass] = useState('');
   const [filterSubject, setFilterSubject] = useState('');
-  const [form, setForm] = useState({ title: '', className: '', subjectName: '' });
+  const [form, setForm] = useState({ title: '', description: '', className: '', subjectName: '' });
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -76,21 +76,23 @@ export default function Ebooks({ studentView = false }) {
 
   async function handleUpload(event) {
     event.preventDefault();
+    const uploadForm = event.currentTarget;
     setError('');
     setNotice('');
     if (!file) return setError('Choose a PDF, Word, PNG, or JPEG file.');
     if (file.size > 25 * 1024 * 1024) return setError('The ebook file must be 25 MB or smaller.');
     const data = new FormData();
     data.append('title', form.title);
+    data.append('description', form.description);
     data.append('className', form.className);
     data.append('subjectName', form.subjectName);
     data.append('file', file);
     setBusy(true);
     try {
       await api('/admin/ebooks', { method: 'POST', body: data, timeout: 120000 });
-      setForm((current) => ({ ...current, title: '' }));
+      setForm((current) => ({ ...current, title: '', description: '' }));
       setFile(null);
-      event.currentTarget.reset();
+      uploadForm.reset();
       setNotice('Ebook uploaded successfully.');
       await loadEbooks();
     } catch (err) {
@@ -114,7 +116,12 @@ export default function Ebooks({ studentView = false }) {
 
   function openReader(ebook) {
     if (ebook.file_format === 'pdf' || ['png', 'jpg', 'jpeg'].includes(ebook.file_format)) setReading(ebook);
-    else window.open(ebook.file_url, '_blank', 'noopener,noreferrer');
+    else window.open(ebookFileUrl(ebook), '_blank', 'noopener,noreferrer');
+  }
+
+  function ebookFileUrl(ebook, download = false) {
+    const separator = ebook.file_access_url.includes('?') ? '&' : '?';
+    return `${apiUrl(ebook.file_access_url)}${download ? `${separator}download=1` : ''}`;
   }
 
   return (
@@ -129,6 +136,9 @@ export default function Ebooks({ studentView = false }) {
         <form className="grid grid-cols-2 gap-3.5 max-[760px]:grid-cols-1" onSubmit={handleUpload}>
           <label className="grid gap-1.5 font-bold text-[#344054]">Ebook title
             <input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Algebra Revision Notes" />
+          </label>
+          <label className="col-span-2 grid gap-1.5 font-bold text-[#344054] max-[760px]:col-span-1">Short description
+            <textarea maxLength={500} rows={2} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="A few notes about the topics, chapters, or skills inside this book." />
           </label>
           <label className="grid gap-1.5 font-bold text-[#344054]">Class
             <select required value={form.className} onChange={(event) => setForm({ ...form, className: event.target.value, subjectName: '' })}>
@@ -168,10 +178,10 @@ export default function Ebooks({ studentView = false }) {
         {ebooks.length ? <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
           {ebooks.map((ebook) => <article className="flex min-w-0 items-start gap-3 rounded-lg border border-line bg-slate-50 p-4" key={ebook.id}>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-primary">{['png', 'jpg', 'jpeg'].includes(ebook.file_format) ? <Image size={19} /> : <FileText size={19} />}</span>
-            <div className="min-w-0 flex-1"><h3 className="mb-1 break-words font-extrabold">{ebook.title}</h3><p className="mb-2 text-xs">{ebook.class_name} · {ebook.subject_name} · {ebook.file_format.toUpperCase()}</p><p className="mb-0 break-all text-xs text-muted">{ebook.file_name}</p></div>
+            <div className="min-w-0 flex-1"><h3 className="mb-1 break-words font-extrabold">{ebook.title}</h3><p className="mb-2 text-xs">{ebook.class_name} · {ebook.subject_name} · {ebook.file_format.toUpperCase()}</p>{ebook.description && <p className="mb-2 line-clamp-3 text-sm text-muted">{ebook.description}</p>}<p className="mb-0 break-all text-xs text-muted">{ebook.file_name}</p></div>
             <div className="flex shrink-0 gap-1">
               <button className="icon" onClick={() => openReader(ebook)} aria-label={`Read ${ebook.title}`} title="Read here"><BookOpenText size={17} /></button>
-              <a className="icon" href={ebook.file_url} target="_blank" rel="noreferrer" download aria-label={`Download ${ebook.title}`} title="Download"><Download size={17} /></a>
+              <a className="icon" href={ebookFileUrl(ebook, true)} aria-label={`Download ${ebook.title}`} title="Download"><Download size={17} /></a>
               {isAdmin && <button className="icon text-accent" onClick={() => deleteEbook(ebook)} aria-label={`Delete ${ebook.title}`} title="Delete"><Trash2 size={17} /></button>}
             </div>
           </article>)}
@@ -181,12 +191,12 @@ export default function Ebooks({ studentView = false }) {
         <section className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
           <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0"><h2 className="truncate">{reading.title}</h2><p className="mb-0 text-xs">{reading.class_name} · {reading.subject_name}</p></div>
-            <div className="flex shrink-0 gap-2"><a className="icon" href={reading.file_url} target="_blank" rel="noreferrer" download aria-label="Download ebook"><Download size={17} /></a><button className="icon" onClick={() => setReading(null)} aria-label="Close reader"><X size={18} /></button></div>
+            <div className="flex shrink-0 gap-2"><a className="icon" href={ebookFileUrl(reading, true)} aria-label="Download ebook"><Download size={17} /></a><button className="icon" onClick={() => setReading(null)} aria-label="Close reader"><X size={18} /></button></div>
           </header>
           <div className="min-h-0 flex-1 bg-slate-100 p-2">
             {reading.file_format === 'pdf'
-              ? <iframe className="h-full w-full rounded border-0 bg-white" title={reading.title} src={reading.file_url} />
-              : <div className="grid h-full place-items-center overflow-auto"><img className="max-h-full max-w-full object-contain" src={reading.file_url} alt={reading.title} /></div>}
+              ? <iframe className="h-full w-full rounded border-0 bg-white" title={reading.title} src={ebookFileUrl(reading)} />
+              : <div className="grid h-full place-items-center overflow-auto"><img className="max-h-full max-w-full object-contain" src={ebookFileUrl(reading)} alt={reading.title} /></div>}
           </div>
         </section>
       </div>}

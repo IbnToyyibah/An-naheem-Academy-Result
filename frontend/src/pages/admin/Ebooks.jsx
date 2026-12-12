@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Download, FileText, Image, Trash2, Upload } from 'lucide-react';
-import { api } from '../../services/api.js';
+import { api, apiUrl } from '../../services/api.js';
 
 const classes = ['JSS 1', 'JSS 2', 'JSS 3', 'SS 1', 'SS 2', 'SS 3'];
 const storyBooks = { subject_name: 'Story Books', id: 'story-books', class_levels: ['junior', 'senior'] };
@@ -22,7 +22,7 @@ export default function Ebooks() {
   const [ebooks, setEbooks] = useState([]);
   const [filterClass, setFilterClass] = useState('');
   const [filterSubject, setFilterSubject] = useState('');
-  const [form, setForm] = useState({ title: '', classNames: [], subjectName: '' });
+  const [form, setForm] = useState({ title: '', description: '', classNames: [], subjectName: '' });
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -52,6 +52,11 @@ export default function Ebooks() {
     setEbooks(await api(`/admin/ebooks${query.size ? `?${query}` : ''}`));
   }
 
+  function ebookFileUrl(ebook, download = false) {
+    const separator = ebook.file_access_url.includes('?') ? '&' : '?';
+    return `${apiUrl(ebook.file_access_url)}${download ? `${separator}download=1` : ''}`;
+  }
+
   useEffect(() => {
     api('/subjects')
       .then(setSubjects)
@@ -76,6 +81,7 @@ export default function Ebooks() {
 
   async function handleUpload(event) {
     event.preventDefault();
+    const uploadForm = event.currentTarget;
     setError('');
     setNotice('');
     if (!file) {
@@ -89,15 +95,16 @@ export default function Ebooks() {
 
     const data = new FormData();
     data.append('title', form.title);
+    data.append('description', form.description);
     data.append('classNames', JSON.stringify(form.classNames));
     data.append('subjectName', form.subjectName);
     data.append('file', file);
     setBusy(true);
     try {
       await api('/admin/ebooks', { method: 'POST', body: data, timeout: 120000 });
-      setForm((current) => ({ ...current, title: '' }));
+      setForm((current) => ({ ...current, title: '', description: '' }));
       setFile(null);
-      event.currentTarget.reset();
+      uploadForm.reset();
       setNotice('Ebook uploaded successfully.');
       await loadEbooks();
     } catch (requestError) {
@@ -135,6 +142,9 @@ export default function Ebooks() {
         <form className="grid grid-cols-2 gap-3.5 max-[760px]:grid-cols-1" onSubmit={handleUpload}>
           <label className="grid gap-1.5 font-bold text-[#344054]">Ebook title
             <input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Algebra Revision Notes" />
+          </label>
+          <label className="col-span-2 grid gap-1.5 font-bold text-[#344054] max-[760px]:col-span-1">Short description
+            <textarea maxLength={500} rows={2} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="A few notes about the topics, chapters, or skills inside this book." />
           </label>
           <fieldset className="grid gap-2 rounded-lg border border-line p-3">
             <legend className="px-1 font-bold text-[#344054]">Classes (select one or more)</legend>
@@ -212,10 +222,11 @@ export default function Ebooks() {
                 <div className="min-w-0 flex-1">
                   <h3 className="mb-1 break-words font-extrabold">{ebook.title}</h3>
                   <p className="mb-2 text-xs">{ebook.class_name} · {ebook.subject_name} · {ebook.file_format.toUpperCase()}</p>
+                  {ebook.description && <p className="mb-2 line-clamp-3 text-sm text-muted">{ebook.description}</p>}
                   <p className="mb-0 break-all text-xs text-muted">{ebook.file_name}</p>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <a className="icon" href={ebook.file_url} target="_blank" rel="noreferrer" download aria-label={`Download ${ebook.title}`} title="Download">
+                  <a className="icon" href={ebookFileUrl(ebook, true)} aria-label={`Download ${ebook.title}`} title="Download">
                     <Download size={17} />
                   </a>
                   <button className="icon text-accent" onClick={() => deleteEbook(ebook)} aria-label={`Delete ${ebook.title}`} title="Delete">
