@@ -115,7 +115,7 @@ export default function Ebooks({ studentView = false }) {
   }
 
   function openReader(ebook) {
-    if (ebook.file_format === 'pdf' || ['png', 'jpg', 'jpeg'].includes(ebook.file_format)) setReading(ebook);
+    if (['png', 'jpg', 'jpeg'].includes(ebook.file_format)) setReading(ebook);
     else window.open(ebookFileUrl(ebook), '_blank', 'noopener,noreferrer');
   }
 
@@ -194,9 +194,7 @@ export default function Ebooks({ studentView = false }) {
             <div className="flex shrink-0 gap-2"><a className="icon" href={ebookFileUrl(reading, true)} aria-label="Download ebook"><Download size={17} /></a><button className="icon" onClick={() => setReading(null)} aria-label="Close reader"><X size={18} /></button></div>
           </header>
           <div className="min-h-0 flex-1 bg-slate-100 p-2">
-            {reading.file_format === 'pdf'
-              ? <iframe className="h-full w-full rounded border-0 bg-white" title={reading.title} src={ebookFileUrl(reading)} />
-              : <div className="grid h-full place-items-center overflow-auto"><img className="max-h-full max-w-full object-contain" src={ebookFileUrl(reading)} alt={reading.title} /></div>}
+            <div className="grid h-full place-items-center overflow-auto"><img className="max-h-full max-w-full object-contain" src={ebookFileUrl(reading)} alt={reading.title} /></div>
           </div>
         </section>
       </div>}
