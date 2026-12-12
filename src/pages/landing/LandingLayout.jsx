@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Menu, X, Search, GraduationCap, Phone, Mail,
+  Menu, X, Search, GraduationCap, Phone, Mail, BookOpen,
   MapPin, Facebook, Twitter, Youtube, ChevronUp, Upload,
 } from 'lucide-react';
 
@@ -99,6 +99,10 @@ export default function LandingLayout({ children }) {
               className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-[#1e3a8a] text-white rounded-lg hover:bg-[#1e40af] transition-all duration-200 shadow-sm">
               <GraduationCap size={15} /> Parent Login
             </Link>
+            <Link to="/student-login"
+              className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-amber-500 text-slate-950 rounded-lg hover:bg-amber-400 transition-all duration-200 shadow-sm">
+              <BookOpen size={15} /> Ebook Library
+            </Link>
             <Link to="/student-passport"
               className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-all duration-200 shadow-sm">
               <Upload size={15} /> Upload Passport
@@ -141,6 +145,10 @@ export default function LandingLayout({ children }) {
                   <Link to="/parent-login"
                     className="flex items-center justify-center gap-1 text-center py-2.5 text-xs font-semibold bg-[#1e3a8a] text-white rounded-lg hover:bg-[#1e40af] transition-all">
                     Parent Login
+                  </Link>
+                  <Link to="/student-login"
+                    className="flex items-center justify-center gap-1 text-center py-2.5 text-xs font-semibold bg-amber-500 text-slate-950 rounded-lg hover:bg-amber-400 transition-all">
+                    <BookOpen size={14} /> Ebook Library
                   </Link>
                   <Link to="/student-passport"
                     className="flex items-center justify-center gap-1 text-center py-2.5 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-all">
@@ -187,7 +195,7 @@ export default function LandingLayout({ children }) {
             <h4 className="text-white text-xs font-bold uppercase tracking-widest mb-5">Quick Links</h4>
             <ul className="grid gap-2.5">
               {[['/', 'Home'], ['/about', 'About Us'], ['/admissions', 'Admissions'],
-              ['/parent-login', 'Parent Portal'], ['/admin-login', 'Admin Login']].map(([to, label]) => (
+              ['/parent-login', 'Parent Portal'], ['/student-login', 'Student Ebook Library'], ['/admin-login', 'Admin Login']].map(([to, label]) => (
                 <li key={to}>
                   <Link to={to} className="text-sm text-white font-bold hover:text-sky-300 transition-colors duration-200 flex items-center gap-2 group">
                     <span className="h-px w-3 bg-sky-400 inline-block group-hover:w-5 transition-all duration-200 shrink-0" />{label}

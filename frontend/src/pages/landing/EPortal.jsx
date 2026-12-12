@@ -1,11 +1,19 @@
 import { motion } from 'framer-motion';
 import {
-  ArrowRight, BookOpenCheck, ClipboardList, GraduationCap, ShieldCheck,
+  ArrowRight, BookOpenCheck, BookOpenText, ClipboardList, GraduationCap, ShieldCheck,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import LandingLayout from './LandingLayout.jsx';
 
 const PORTAL_OPTIONS = [
+  {
+    title: 'Ebook Library',
+    description: 'Browse books and learning materials assigned to your class.',
+    to: '/student-login',
+    icon: BookOpenText,
+    accent: 'blue',
+    action: 'Open ebook library',
+  },
   {
     title: 'Check Results',
     description: 'View and access student academic results securely.',

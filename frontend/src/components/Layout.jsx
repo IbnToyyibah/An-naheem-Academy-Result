@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { BookOpen, LayoutDashboard, LogOut, Printer, Settings, UserRound, CreditCard, Menu, X } from 'lucide-react';
+import { BookOpen, LayoutDashboard, LogOut, Printer, Settings, UserRound, CreditCard, Menu, X, LibraryBig, Upload } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const adminLinks = [
   ['Dashboard', '/admin', LayoutDashboard],
   ['Students', '/admin/students', UserRound],
   ['Results', '/admin/results', BookOpen],
+  ['Ebook Library', '/admin/ebooks', Upload],
   ['Payments', '/admin/payments', CreditCard],
   ['Settings', '/admin/settings', Settings]
 ];
@@ -17,9 +18,13 @@ const parentLinks = [
   ['Result', '/parent/result', Printer]
 ];
 
+const studentLinks = [
+  ['Ebook Library', '/student/ebooks', LibraryBig]
+];
+
 export default function Layout({ role }) {
   const { logout } = useAuth();
-  const links = role === 'admin' ? adminLinks : parentLinks;
+  const links = role === 'admin' ? adminLinks : role === 'student' ? studentLinks : parentLinks;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   const linkClass = ({ isActive }) =>
@@ -70,14 +75,14 @@ export default function Layout({ role }) {
         </button>
         <Link 
           className="flex flex-col items-center justify-center gap-1 px-0 pb-2 pt-0 text-center" 
-          to={role === 'admin' ? '/admin' : '/parent'}
+          to={role === 'admin' ? '/admin' : role === 'student' ? '/student/ebooks' : '/parent'}
           onClick={handleNavClick}
         >
           <span className="mb-1 grid h-20 w-20 place-items-center overflow-hidden">
             <img className="block h-full w-full object-contain" src="/Annaheem.jpeg.png" alt="Annaheem Academy logo" />
           </span>
           <span className="text-xs font-black leading-tight text-ink">AN-NAHEEM ACADEMY</span>
-          <span className="text-[11px] font-extrabold text-muted">School Results</span>
+          <span className="text-[11px] font-extrabold text-muted">{role === 'student' ? 'Student Portal' : 'School Results'}</span>
         </Link>
         <nav className="grid gap-2 max-[760px]:grid-cols-1">
           {links.map(([label, to, Icon]) => (
