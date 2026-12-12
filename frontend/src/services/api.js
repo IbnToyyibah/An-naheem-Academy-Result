@@ -2,6 +2,10 @@ const runtime = (typeof window !== 'undefined' && window.__APP_CONFIG__) ? windo
 const API_URL = (runtime.VITE_API_URL || import.meta.env.VITE_API_URL || 'https://an-naheem-academy-result-backend.onrender.com/api').replace(/\/$/, '');
 const FILE_URL = (runtime.VITE_FILE_URL || import.meta.env.VITE_FILE_URL || '').replace(/\/$/, '');
 
+export function apiUrl(path) {
+  return new URL(path, `${API_URL}/`).href;
+}
+
 export function assetUrl(path) {
   if (!path) return '';
   if (/^https?:\/\//i.test(path)) return path;

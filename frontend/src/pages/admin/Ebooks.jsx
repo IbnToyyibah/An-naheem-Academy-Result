@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Download, FileText, Image, Trash2, Upload } from 'lucide-react';
-import { api } from '../../services/api.js';
+import { api, apiUrl } from '../../services/api.js';
 
 const classes = ['JSS 1', 'JSS 2', 'JSS 3', 'SS 1', 'SS 2', 'SS 3'];
 const storyBooks = { subject_name: 'Story Books', id: 'story-books', class_levels: ['junior', 'senior'] };
@@ -50,6 +50,11 @@ export default function Ebooks() {
     if (filterClass) query.set('className', filterClass);
     if (filterSubject) query.set('subject', filterSubject);
     setEbooks(await api(`/admin/ebooks${query.size ? `?${query}` : ''}`));
+  }
+
+  function ebookFileUrl(ebook, download = false) {
+    const separator = ebook.file_access_url.includes('?') ? '&' : '?';
+    return `${apiUrl(ebook.file_access_url)}${download ? `${separator}download=1` : ''}`;
   }
 
   useEffect(() => {
@@ -216,7 +221,7 @@ export default function Ebooks() {
                   <p className="mb-0 break-all text-xs text-muted">{ebook.file_name}</p>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <a className="icon" href={ebook.file_url} target="_blank" rel="noreferrer" download aria-label={`Download ${ebook.title}`} title="Download">
+                  <a className="icon" href={ebookFileUrl(ebook, true)} aria-label={`Download ${ebook.title}`} title="Download">
                     <Download size={17} />
                   </a>
                   <button className="icon text-accent" onClick={() => deleteEbook(ebook)} aria-label={`Delete ${ebook.title}`} title="Delete">

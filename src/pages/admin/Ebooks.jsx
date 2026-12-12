@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Download, FileText, Image, Trash2, Upload, BookOpenText, X } from 'lucide-react';
-import { api } from '../../services/api.js';
+import { api, apiUrl } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 const classes = ['JSS 1', 'JSS 2', 'JSS 3', 'SS 1', 'SS 2', 'SS 3'];
@@ -115,7 +115,12 @@ export default function Ebooks({ studentView = false }) {
 
   function openReader(ebook) {
     if (ebook.file_format === 'pdf' || ['png', 'jpg', 'jpeg'].includes(ebook.file_format)) setReading(ebook);
-    else window.open(ebook.file_url, '_blank', 'noopener,noreferrer');
+    else window.open(ebookFileUrl(ebook), '_blank', 'noopener,noreferrer');
+  }
+
+  function ebookFileUrl(ebook, download = false) {
+    const separator = ebook.file_access_url.includes('?') ? '&' : '?';
+    return `${apiUrl(ebook.file_access_url)}${download ? `${separator}download=1` : ''}`;
   }
 
   return (
@@ -172,7 +177,7 @@ export default function Ebooks({ studentView = false }) {
             <div className="min-w-0 flex-1"><h3 className="mb-1 break-words font-extrabold">{ebook.title}</h3><p className="mb-2 text-xs">{ebook.class_name} · {ebook.subject_name} · {ebook.file_format.toUpperCase()}</p><p className="mb-0 break-all text-xs text-muted">{ebook.file_name}</p></div>
             <div className="flex shrink-0 gap-1">
               <button className="icon" onClick={() => openReader(ebook)} aria-label={`Read ${ebook.title}`} title="Read here"><BookOpenText size={17} /></button>
-              <a className="icon" href={ebook.file_url} target="_blank" rel="noreferrer" download aria-label={`Download ${ebook.title}`} title="Download"><Download size={17} /></a>
+              <a className="icon" href={ebookFileUrl(ebook, true)} aria-label={`Download ${ebook.title}`} title="Download"><Download size={17} /></a>
               {isAdmin && <button className="icon text-accent" onClick={() => deleteEbook(ebook)} aria-label={`Delete ${ebook.title}`} title="Delete"><Trash2 size={17} /></button>}
             </div>
           </article>)}
@@ -182,12 +187,12 @@ export default function Ebooks({ studentView = false }) {
         <section className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
           <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0"><h2 className="truncate">{reading.title}</h2><p className="mb-0 text-xs">{reading.class_name} · {reading.subject_name}</p></div>
-            <div className="flex shrink-0 gap-2"><a className="icon" href={reading.file_url} target="_blank" rel="noreferrer" download aria-label="Download ebook"><Download size={17} /></a><button className="icon" onClick={() => setReading(null)} aria-label="Close reader"><X size={18} /></button></div>
+            <div className="flex shrink-0 gap-2"><a className="icon" href={ebookFileUrl(reading, true)} aria-label="Download ebook"><Download size={17} /></a><button className="icon" onClick={() => setReading(null)} aria-label="Close reader"><X size={18} /></button></div>
           </header>
           <div className="min-h-0 flex-1 bg-slate-100 p-2">
             {reading.file_format === 'pdf'
-              ? <iframe className="h-full w-full rounded border-0 bg-white" title={reading.title} src={reading.file_url} />
-              : <div className="grid h-full place-items-center overflow-auto"><img className="max-h-full max-w-full object-contain" src={reading.file_url} alt={reading.title} /></div>}
+              ? <iframe className="h-full w-full rounded border-0 bg-white" title={reading.title} src={ebookFileUrl(reading)} />
+              : <div className="grid h-full place-items-center overflow-auto"><img className="max-h-full max-w-full object-contain" src={ebookFileUrl(reading)} alt={reading.title} /></div>}
           </div>
         </section>
       </div>}
