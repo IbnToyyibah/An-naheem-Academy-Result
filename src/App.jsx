@@ -37,6 +37,7 @@ export default function App() {
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/students" element={<Students />} />
           <Route path="/admin/results" element={<Results />} />
+          <Route path="/admin/download-results" element={<Results />} />
           <Route path="/admin/ebooks" element={<Ebooks />} />
           <Route path="/admin/settings" element={<Settings />} />
         </Route>
