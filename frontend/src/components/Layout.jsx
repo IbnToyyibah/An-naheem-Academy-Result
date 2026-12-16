@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { BookOpen, LayoutDashboard, LogOut, Printer, Settings, UserRound, CreditCard, Menu, X, LibraryBig, Upload } from 'lucide-react';
+import { BookOpen, LayoutDashboard, LogOut, Printer, Settings, UserRound, CreditCard, Menu, X, LibraryBig, Upload, FileSpreadsheet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const adminLinks = [
   ['Dashboard', '/admin', LayoutDashboard],
   ['Students', '/admin/students', UserRound],
   ['Results', '/admin/results', BookOpen],
+  ['Download Results', '/admin/download-results', FileSpreadsheet],
   ['Ebook Library', '/admin/ebooks', Upload],
   ['Payments', '/admin/payments', CreditCard],
   ['Settings', '/admin/settings', Settings]

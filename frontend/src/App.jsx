@@ -21,6 +21,7 @@ import ResultAccess from './pages/ResultAccess.jsx';
 import EPortal from './pages/landing/EPortal.jsx';
 import Ebooks from './pages/student/Ebooks.jsx';
 import AdminEbooks from './pages/admin/Ebooks.jsx';
+import ResultDownloads from './pages/admin/ResultDownloads.jsx';
 
 export default function App() {
   const location = useLocation();
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/students" element={<Students />} />
           <Route path="/admin/results" element={<Results />} />
+          <Route path="/admin/download-results" element={<ResultDownloads />} />
           <Route path="/admin/ebooks" element={<AdminEbooks />} />
           <Route path="/admin/settings" element={<Settings />} />
           <Route path="/admin/payments" element={<Payments />} />
