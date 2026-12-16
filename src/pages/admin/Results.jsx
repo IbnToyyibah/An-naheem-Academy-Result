@@ -17,6 +17,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { api } from '../../services/api.js';
+import ResultDownloads from './ResultDownloads.jsx';
 import {
   parseCsvRows,
   buildCsvTemplateContent,
@@ -515,7 +516,9 @@ export default function Results() {
           </p>
         </div>
 
-        {/* Tab Switcher */}
+      <ResultDownloads compact />
+
+      {/* Tab Switcher */}
         <div className="inline-flex rounded-lg border border-line bg-surface p-1 shadow-xs">
           <button
             type="button"
