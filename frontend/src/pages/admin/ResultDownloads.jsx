@@ -49,7 +49,7 @@ export default function ResultDownloads() {
       const params = new URLSearchParams({ sessionId, termId, level: scope });
       if (scope === 'class') params.set('classId', classId);
 
-      const response = await fetch(`${apiUrl(`/results/download-workbook?${params}`)}`, {
+      const response = await fetch(`${apiUrl(`results/download-workbook?${params}`)}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       if (!response.ok) {
