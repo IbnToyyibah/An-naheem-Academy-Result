@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../../services/api.js';
 
 const resources = [
@@ -15,6 +15,8 @@ const iconButton = 'inline-grid h-[38px] w-[38px] place-items-center rounded-[7p
 export default function Settings() {
   const [data, setData] = useState({});
   const [drafts, setDrafts] = useState({});
+  const [editingSubject, setEditingSubject] = useState(null);
+  const [message, setMessage] = useState('');
 
   async function load() {
     const entries = await Promise.all(resources.map(async ([path]) => [path, await api(`/${path}`)]));
@@ -22,20 +24,55 @@ export default function Settings() {
   }
 
   useEffect(() => {
-    load();
+    load().catch((error) => setMessage(error.message || 'Unable to load settings.'));
   }, []);
 
   async function add(path, column) {
     if (!drafts[path]) return;
-    await api(`/${path}`, { method: 'POST', body: JSON.stringify({ [column]: drafts[path] }) });
-    setDrafts({ ...drafts, [path]: '' });
-    await load();
+    try {
+      await api(`/${path}`, { method: 'POST', body: JSON.stringify({ [column]: drafts[path] }) });
+      setDrafts({ ...drafts, [path]: '' });
+      setMessage('');
+      await load();
+    } catch (error) {
+      setMessage(error.message || `Unable to add ${titleFor(path)}.`);
+    }
   }
 
   async function remove(path, id) {
     if (!confirm('Delete this item?')) return;
-    await api(`/${path}/${id}`, { method: 'DELETE' });
-    await load();
+    try {
+      await api(`/${path}/${id}`, { method: 'DELETE' });
+      setMessage('');
+      await load();
+    } catch (error) {
+      setMessage(error.message || 'Unable to delete this item.');
+    }
+  }
+
+  async function saveSubject(event) {
+    event.preventDefault();
+    const subjectName = editingSubject.value.trim();
+    if (!subjectName) {
+      setMessage('Subject name is required.');
+      return;
+    }
+
+    try {
+      await api(`/subjects/${editingSubject.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ subject_name: subjectName })
+      });
+      setEditingSubject(null);
+      setMessage('Subject updated. Existing student results were preserved.');
+      await load();
+    } catch (error) {
+      setMessage(error.message || 'Unable to update subject.');
+    }
+  }
+
+  function titleFor(path) {
+    return resources.find(([resource]) => resource === path)?.[2]?.toLowerCase() || 'item';
   }
 
   return (
@@ -44,6 +81,7 @@ export default function Settings() {
         <h1>Settings</h1>
         <p>Manage classes, subjects, academic sessions, and terms.</p>
       </header>
+      {message && <p className="mb-3 text-sm text-accent" role="status">{message}</p>}
       <div className="grid grid-cols-2 gap-3.5 max-[760px]:grid-cols-1">
         {resources.map(([path, column, title]) => (
           <section className={panel} key={path}>
@@ -54,10 +92,38 @@ export default function Settings() {
             </div>
             <div className="flex flex-wrap gap-2">
               {(data[path] || []).map((item) => (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-[9px] py-[7px] font-bold" key={item.id}>
-                  {item[column]}
-                  <button className="grid place-items-center border-0 bg-transparent text-accent" onClick={() => remove(path, item.id)} aria-label="Delete"><Trash2 size={14} /></button>
-                </span>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-[9px] py-[7px] font-bold" key={item.id}>
+                  {path === 'subjects' && editingSubject?.id === item.id ? (
+                    <form className="flex items-center gap-1.5" onSubmit={saveSubject}>
+                      <input
+                        autoFocus
+                        aria-label="Subject name"
+                        className="w-44"
+                        value={editingSubject.value}
+                        onChange={(event) => setEditingSubject({ ...editingSubject, value: event.target.value })}
+                      />
+                      <button className="grid place-items-center border-0 bg-transparent text-accent" type="submit" aria-label="Save subject"><Check size={14} /></button>
+                      <button className="grid place-items-center border-0 bg-transparent" type="button" onClick={() => setEditingSubject(null)} aria-label="Cancel editing"><X size={14} /></button>
+                    </form>
+                  ) : (
+                    <>
+                      <span>{item[column]}</span>
+                      {path === 'subjects' && (
+                        <button
+                          className="grid place-items-center border-0 bg-transparent text-accent"
+                          onClick={() => {
+                            setMessage('');
+                            setEditingSubject({ id: item.id, value: item.subject_name });
+                          }}
+                          aria-label={`Edit ${item.subject_name}`}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      )}
+                      <button className="grid place-items-center border-0 bg-transparent text-accent" onClick={() => remove(path, item.id)} aria-label={`Delete ${item[column]}`}><Trash2 size={14} /></button>
+                    </>
+                  )}
+                </div>
               ))}
             </div>
           </section>
