@@ -142,7 +142,7 @@ export default function ResultDownloads() {
 
         <article className={`${panel} flex flex-col gap-3`}>
           <FileSpreadsheet className="text-primary" size={26} />
-          <h2 className="text-lg font-extrabold text-ink">Download All Results</h2>
+          <h2 className="text-lg font-extrabold text-ink">Download Result for All Classes</h2>
           <p className="mb-1 flex-1 text-sm text-muted">
             One Excel workbook containing JSS1–JSS3 and SS1–SS3, with a separate sheet for every class.
           </p>
@@ -153,7 +153,7 @@ export default function ResultDownloads() {
             onClick={() => download('all')}
           >
             <Download size={17} />
-            {loading === 'all' ? 'Preparing workbook...' : 'Download One Combined Workbook'}
+            {loading === 'all' ? 'Preparing workbook...' : 'Download Result (All Classes)'}
           </button>
         </article>
       </section>

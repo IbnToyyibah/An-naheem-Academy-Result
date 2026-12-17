@@ -37,7 +37,7 @@ export default function ResultDownloads({ compact = false }) {
       setMessage('Select a session and term first.');
       return;
     }
-    setLoading(level);
+    setLoading(scope);
     setMessage('');
     try {
       const token = localStorage.getItem('token');
@@ -105,8 +105,8 @@ export default function ResultDownloads({ compact = false }) {
 
       <section className="grid gap-4 sm:grid-cols-2">
         {[
-          ['class', `Download Result${classes.find((item) => item.id === classId)?.class_name ? ` — ${classes.find((item) => item.id === classId)?.class_name}` : ''}`, 'Download the selected class as a workbook with its own class sheet.'],
-          ['all', 'Download All Results (JSS1–JSS3 and SS1–SS3)', 'One workbook containing all six classes, from JSS 1 through SS 3, each on its own sheet.']
+          ['class', `Download Selected Class${classes.find((item) => item.id === classId)?.class_name ? ` — ${classes.find((item) => item.id === classId)?.class_name}` : ''}`, 'Download the selected class as a workbook with its own class sheet.'],
+          ['all', 'Download Result (All Classes)', 'One workbook containing all six classes, from JSS 1 through SS 3, each on its own sheet.']
         ].map(([scope, title, description]) => (
           <article className={`${panel} flex flex-col gap-3`} key={scope}>
             <FileSpreadsheet className="text-primary" size={26} />
